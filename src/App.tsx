@@ -9,7 +9,12 @@ import { AccessibilityProvider } from './hooks/useAccessibility';
 import { AssessmentProvider } from './hooks/useAssessmentStore';
 import { AuthRoleProvider } from './hooks/useAuthRole';
 import { CareerProvider } from './hooks/useCareerStore';
+import { TutorProvider } from './hooks/useTutorStore';
+import { CmsProvider } from './hooks/useCmsStore';
+import { CurriculumProvider } from './hooks/useCurriculumStore';
 import { AboutPage } from './pages/AboutPage';
+import { AdminCurriculumPage } from './pages/AdminCurriculumPage';
+import { CurriculumPage } from './pages/CurriculumPage';
 import { AdminSectionPage } from './pages/AdminConsolePages';
 import { AssistantPage } from './pages/AssistantPage';
 import { GetStartedPage, LoginPage } from './pages/AuthPages';
@@ -57,6 +62,9 @@ export default function App() {
       <AuthRoleProvider>
         <AssessmentProvider>
           <CareerProvider>
+            <CurriculumProvider>
+            <CmsProvider>
+            <TutorProvider>
             <BrowserRouter>
           <Routes>
             {/* 1. Public Website Layout */}
@@ -64,6 +72,7 @@ export default function App() {
               <Route path={ROUTES.home} element={<LandingPage />} />
               <Route path={ROUTES.explore} element={<ExplorePage />} />
               <Route path={ROUTES.learningPaths} element={<LearningPathsPage />} />
+              <Route path={ROUTES.curriculum} element={<CurriculumPage />} />
               <Route path={ROUTES.knowledge} element={<KnowledgeHierarchyPage />} />
               <Route path={ROUTES.knowledgeNode} element={<KnowledgeHierarchyPage />} />
               <Route path={ROUTES.taxonomy} element={<TaxonomyExplorerPage />} />
@@ -108,6 +117,7 @@ export default function App() {
               <Route path="my-learning" element={<MyLearningPage />} />
               <Route path="courses" element={<ExplorePage />} />
               <Route path="learning-paths" element={<LearningPathsPage />} />
+              <Route path="curriculum" element={<CurriculumPage />} />
               <Route path="glossary" element={<GlossaryPage />} />
               <Route path="glossary/:termSlug" element={<GlossaryTermDetailPage />} />
               <Route path="library" element={<LibraryPage />} />
@@ -132,6 +142,7 @@ export default function App() {
               <Route path="content" element={<AdminSectionPage section="content" />} />
               <Route path="courses" element={<AdminSectionPage section="courses" />} />
               <Route path="learning-paths" element={<AdminSectionPage section="learning-paths" />} />
+              <Route path="curriculum" element={<AdminCurriculumPage />} />
               <Route path="departments" element={<AdminSectionPage section="departments" />} />
               <Route path="modules" element={<AdminSectionPage section="modules" />} />
               <Route path="lessons" element={<AdminSectionPage section="lessons" />} />
@@ -140,15 +151,20 @@ export default function App() {
               <Route path="assessments" element={<AdminSectionPage section="assessments" />} />
               <Route path="question-bank" element={<AdminSectionPage section="question-bank" />} />
               <Route path="careers" element={<AdminSectionPage section="careers" />} />
+              <Route path="ai-tutor" element={<AdminSectionPage section="ai-tutor" />} />
               <Route path="users" element={<AdminSectionPage section="users" />} />
               <Route path="reports" element={<AdminSectionPage section="reports" />} />
               <Route path="reviews" element={<AdminSectionPage section="reviews" />} />
+              <Route path="validation" element={<AdminSectionPage section="validation" />} />
               <Route path="sources" element={<AdminSectionPage section="sources" />} />
               <Route path="settings" element={<AdminSectionPage section="settings" />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>
             </BrowserRouter>
+            </TutorProvider>
+            </CmsProvider>
+            </CurriculumProvider>
           </CareerProvider>
         </AssessmentProvider>
       </AuthRoleProvider>

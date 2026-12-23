@@ -141,4 +141,50 @@ A globally aware educational career hub connecting curriculum progress directly 
 - **5 Role-Specific Resume Guides & Editable Templates** (`resumes.ts`) with fictional sample profiles, blank user-controlled templates (`.txt` download; never invents user history), portfolio guidance, and interactive interview prep checklist.
 - **Job Readiness Self-Assessment (`src/utils/jobReadiness.ts`):** Computes 6 dimensions (Domain Knowledge, Workflow Understanding, Practical Simulation Performance, Communication Skills, Problem-Solving, Professional Readiness) live from real Learning Engine, Training Lab, Assessment Engine, and Career Center records. Persisted separately under `localStorage` key `global-rcm-academy-careers-v1` via `CareerSyncAdapter`.
 
+## Grounded AI Tutor & Personalized Learning Assistant (`/learner/ai-tutor` & `/admin/ai-tutor`)
+
+A grounded educational assistant built on the Academy's own structured knowledge—not an unrestricted generic chatbot:
+
+- **12 Educational Interaction Modes:** Concept Explanation, Step-by-Step Workflow, Beginner / Simple Explanation, Comparison Mode, Practical Fictional Example, Quiz Me, Flashcard Drill, Study Plan Recommendation, Career Guidance, Interview Prep, Weak-Area Review, and Source Verification Check.
+- **5 Explanation Depth Levels:** Simple, Beginner, Intermediate, Professional, and Expert.
+- **Multi-Source Retrieval (`src/utils/tutorRetrieval.ts`):** Searches across 10 Academy source types (`lesson`, `lesson-section`, `glossary`, `taxonomy-domain`, `taxonomy-concept`, `learning-path`, `training-simulation`, `assessment`, `career-resource`, `library-reference`) preserving IDs, titles, excerpts, routes, jurisdiction, verification tier, and last verified date. Verified and published content outranks draft records, and low-evidence questions explicitly refuse fabrication.
+- **Server-Side AI Architecture (`server.ts`, `server/tutorService.ts`):** Express server exposes `GET /api/tutor/health`, `POST /api/tutor/ask`, `GET /api/tutor/admin/state`, and `PUT /api/tutor/admin/config`. Calls Gemini strictly on the server via the `@google/genai` Interactions API (`store: false`), with an explicitly labeled retrieval-only Demo Mode fallback (`DemoLocalTutorProvider`) when no API key is present or an admin selects Demo Mode.
+- **Privacy & Safety Guardrails (`src/utils/tutorSafety.ts`):** Both client and server block prompts containing potential Protected Health Information (PHI) patterns or patient-specific medical advice requests before contacting any model provider. Rate limiting, request validation, sanitized error logs, and zero API-key exposure are enforced.
+- **Isolated Local Persistence:** Conversations, feedback, and personalization toggles persist separately in `localStorage` under `global-rcm-academy-tutor-v1`—leaving all 4 prior keys untouched.
+- **Role-Gated Admin Console (`/admin/ai-tutor`):** Manage active provider/model, rate limits, verified-only retrieval filter, active source buckets, editorial system instructions, and sanitized error logs without exposing secrets.
+- **Deferred Production Hardening:** Server-verified RBAC authentication on `/api/tutor/admin/*`, database-backed conversation history and persistent audit logs, and semantic/vector embeddings remain planned for future production phases.
+
+## Centralized Admin CMS & Content Governance (`/admin`, `/admin/content`, `/admin/sources`, `/admin/reviews`, `/admin/validation`)
+
+A unified editorial governance layer mounted inside the isolated `AdminShell`, wrapping all existing Academy data modules without duplicating content stores:
+
+- **10+ Managed Content Types:** Master Taxonomy domains & concepts, courses, learning paths, modules, lessons, glossary terms, Knowledge Library resources, Training Lab simulations, assessments & questions, career roles & pathways, interview questions, professional skills, and AI Tutor source controls.
+- **Structured Editorial Workflow:** Enforces **Draft → Editorial Review → Technical Verification → Approved → Published**, plus `Revision Requested`, `Rejected`, `Archived`, and `Scheduled for Review`, with pre-publish validation blocking incomplete records and permanent approval history.
+- **Centralized Source Registry (`/admin/sources`):** Supports 8 authoritative source categories, explicit jurisdiction scoping, human reliability tiers (imported references start `unclassified` / `pending-review`), and a manual server-side HEAD availability check (`POST /api/cms/verify-url` with private-IP/SSRF blocking).
+- **Version Control & Restore:** Tracks snapshots on edits and publishes; authorized roles can restore any prior version as a new Draft requiring re-review before republishing.
+- **Unified Quality & Validation (`/admin/validation`):** Combines all 6 existing module validators with duplicate ID/slug, broken internal link, source metadata, missing/overdue review date, and jurisdiction checks.
+- **AI Tutor Governance Sync (`POST /api/cms/tutor-sync`):** Pushes archived, rejected, draft, and broken-source exclusions straight to the live Express retrieval overlay so the AI Tutor never treats unapproved or archived content as authoritative.
+- **RBAC & Persistence Boundaries:** Defines 6 staff roles (`super-admin`, `content-admin`, `author`, `editorial-reviewer`, `technical-verifier`, `publisher`) enforced across UI controls and server endpoints via development-stage role headers (`X-Academy-Staff-Role`). State persists locally under `global-rcm-academy-cms-v1`, leaving all 5 prior `localStorage` keys untouched. Production authentication, multi-user persistence, email notifications, and automated background scheduling are deferred.
+
+## Curriculum Expansion Engine (`/curriculum`, `/learner/curriculum`, `/admin/curriculum`)
+
+Establishes the complete **37-domain Curriculum Coverage Matrix** linked directly to existing Master Taxonomy domain IDs (`md-01`..`md-37`), organized into the **7-stage recommended learning sequence**:
+
+- **Stage 1 — Medical Billing Foundations:** `md-01`, `md-04`, `md-05`, `md-06`
+- **Stage 2 — Front-End Revenue Cycle:** `md-07`, `md-22`, `md-23`, `md-02`, `md-03`
+- **Stage 3 — Medical Coding:** `md-08`, `md-09`, `md-10`, `md-11`, `md-12`, `md-13`
+- **Stage 4 — Claims and Billing Operations:** `md-14`, `md-15`, `md-16`, `md-17`, `md-18`
+- **Stage 5 — Back-End RCM:** `md-19`, `md-20`, `md-21`
+- **Stage 6 — Compliance and Advanced Operations:** `md-26`, `md-27`, `md-29`, `md-28`, `md-30`, `md-31`
+- **Stage 7 — Specialization and Professional Development:** `md-32`, `md-33`, `md-34`, `md-24`, `md-25`, `md-35`, `md-36`, `md-37`
+
+### First Complete Foundational Batch (12 Total Live Lessons, Zero Duplicates)
+- Preserved existing lessons: `ule-001` (*What Is Medical Billing?*), `ule-002` (*What Is Revenue Cycle Management?*), `ule-003` (*Medical Billing vs Medical Coding*), `ule-004` (*Understanding the Healthcare Revenue Cycle*), `ule-005` (*What Is a Health Insurance Payer?*).
+- Newly authored Batch 1 lessons (`ule-006`..`ule-012`):
+  - **Domain A (`md-01`):** `ule-006` *Medical Billing Process: From Patient Registration to Final Payment* (completing all 4 foundational topics alongside `ule-001`, `ule-003`, `ule-004`).
+  - **Domain B (`md-04`):** `ule-007` *Introduction to the US Healthcare System*, `ule-008` *Healthcare Providers, Payers and Other Key Organizations*, `ule-009` *Understanding Professional and Institutional Healthcare Settings*.
+  - **Domain C (`md-05`):** `ule-010` *Introduction to Health Insurance and Insurance Plans*, `ule-011` *Premiums, Deductibles, Copayments, Coinsurance and Out-of-Pocket Maximums* (with worked illustrative formula), `ule-012` *In-Network vs Out-of-Network Coverage and Provider Networks*.
+- Remaining 34 domains are accurately shown as `planned` or `not-started` without superficial placeholder articles.
+- **Persistence:** Admin curriculum plan overrides persist separately under `localStorage` key `global-rcm-academy-curriculum-v1` (preserving all 6 prior keys untouched).
+
 

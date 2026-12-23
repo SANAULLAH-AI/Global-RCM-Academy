@@ -43,7 +43,25 @@ export type DiagramKind =
   | 'billing-vs-coding'
   | 'claim-flow'
   | 'payer-decision-tree'
-  | 'cost-share-comparison';
+  | 'cost-share-comparison'
+  | 'anatomical-planes-directions'
+  | 'body-organization-levels'
+  | 'charge-capture-to-entry'
+  | 'documentation-to-claim'
+  | 'professional-vs-institutional-claim'
+  | 'clearinghouse-routing-flow'
+  | 'claim-scrubbing-correction-lifecycle'
+  | 'edi-acknowledgement-lifecycle'
+  | 'payment-posting-lifecycle'
+  | 'eob-vs-era-comparison'
+  | 'payment-reconciliation-workflow'
+  | 'ar-aging-followup-workflow'
+  | 'denial-investigation-lifecycle'
+  | 'appeal-reconsideration-workflow'
+  | 'prior-auth-workflow'
+  | 'credentialing-enrollment-lifecycle'
+  | 'us-payer-landscape-comparison'
+  | 'specialty-payer-pathway';
 
 export interface LessonCitation {
   id: string;

@@ -130,4 +130,26 @@ Every `SimulationScenario` stores:
 - **`ResumeGuideTemplate`:** role-specific resume guidance with `fictionalSampleProfile`, editable blank `sections[]` (never pre-populated with fabricated learner jobs), `reviewChecklist[]`, and review status.
 - **Accuracy & Ethics Rules:** Never fabricate salary figures, active job counts, guaranteed promotions, universal degree/credential requirements, or learner employment history. Clearly distinguish US RCM from international systems and remote/outsourcing markets (including Pakistan). All readiness results carry an explicit educational self-assessment disclaimer.
 
+## 11. Grounded AI Tutor Retrieval Schema (`src/types/tutor.ts`, `src/utils/tutorRetrieval.ts`)
+
+Every indexed knowledge chunk exposed to the AI Tutor carries:
+- `id`, `sourceType` (`lesson` | `lesson-section` | `glossary` | `taxonomy-domain` | `taxonomy-concept` | `learning-path` | `training-simulation` | `assessment` | `career-resource` | `library-reference`)
+- `title`, `excerpt`, `route`
+- `jurisdiction`, `difficulty` (optional), `verificationTier` (`verified` | `published` | `educational-sample` | `draft`), `lastVerifiedDate` (optional)
+- Ranking score computed dynamically via query token/phrase matching, verification-tier weighting (`verified: 1.35`, `published: 1.2`, `educational-sample: 1.0`, `draft: 0.55`), and jurisdiction affinity boosts.
+
+**Grounding & Refusal Rules:** Responses must cite returned Academy chunks, distinguish official/verified guidance from educational samples, refuse to invent CPT/ICD-10-CM/HCPCS code descriptions, fee schedules, payer policies, legal advice, or employment guarantees, and reject PHI or patient-specific medical advice prompts before invoking any language model.
+
+## 12. Admin CMS Governance & Source Registry Schema (`src/types/cms.ts`)
+
+- **`CmsGovernanceRecord`:** `id`, `slug`, `contentType`, `title`, `summary`, `body`, `route`, `isCustomRecord`, `author`, `assignedReviewer`, `stage` (`draft` | `editorial-review` | `technical-verification` | `approved` | `published` | `revision-requested` | `rejected` | `archived` | `scheduled-for-review`), `sensitivity` (`standard` | `time-sensitive` | `regulatory` | `payer-specific`), `jurisdiction` (`Global` | `United States` | `US Medicare` | `US Medicaid` | `US Commercial` | `US Professional & Institutional` | `Comparative` | `International` | `Pakistan / Remote Market`), `effectiveDate`, `createdAt`, `lastModifiedAt`, `lastVerifiedAt`, `nextReviewDate`, `version`, `changeSummary`, `reviewerComments`, `sourceIds[]`, `includeInAiTutor`, `approvalHistory[]`, `versions[]`.
+- **`SourceRegistryRecord`:** `id`, `organization`, `title`, `officialUrl`, `category` (8 authoritative categories), `jurisdiction`, `publicationDate`, `effectiveDate`, `lastAccessedDate`, `lastVerifiedDate`, `urlCheckStatus` (`not-checked` | `reachable` | `unreachable` | `http-error`), `reliability` (starts `unclassified`), `verificationStatus` (starts `pending-review`), `assignedReviewer`, `reviewNotes`, `applicableRecordIds[]`, `active`.
+- **Governance Rules:** Existing references imported from demo data are never automatically labeled `verified-by-human` or `authoritative-primary`. Restoring an older version always creates a new `draft` snapshot requiring approval before republishing. Regulatory/payer-specific items require explicit jurisdiction labeling, effective dates, and shorter review intervals.
+
+## 13. Curriculum Coverage Matrix Schema (`src/types/curriculum.ts`)
+
+- **`CurriculumDomainPlan`:** `domainId` (`md-01`..`md-37`), `sequenceOrder` (`1..37`), `stageId` (`stage-1`..`stage-7`), `displayLabel`, `description`, `learningPurpose`, `subdomains[]`, `prerequisiteDomainIds[]`, `plannedLearningOutcomes[]`, `plannedLessonCount`, `mappedLessonIds[]`, `mappedAssessmentIds[]`, `mappedSimulationIds[]`, optional `statusOverride`, `priority` (`P0-Foundational`..`P3-Specialized`), `jurisdiction`, `payerApplicability[]`, `sourceRequirements[]`, `editorialReviewStatus`, `technicalReviewStatus`, `lastReviewedDate`, `nextReviewDate`, `authorOwner`, `reviewerOwner`.
+- **Coverage Status Definitions:** `not-started`, `planned`, `in-progress`, `draft`, `editorial-review`, `technical-verification`, `approved`, `published`, `needs-revision`. Planned or draft items are never counted inside `publishedLessonCount` or `completionPercent`.
+- **Jurisdiction Separation:** US multi-payer rules, Medicare/Medicaid, commercial plans, and professional (`CMS-1500`) vs. institutional (`UB-04`) billing remain explicitly labeled United States-specific and never generalized globally or to Pakistan-specific markets.
+
 

@@ -18,6 +18,13 @@ import { QUESTION_CATEGORIES } from '../data/assessments';
 import { useAssessmentStore } from '../hooks/useAssessmentStore';
 import { QuestionEditorForm } from '../components/assessment/QuestionEditorForm';
 import { CareerAdminSection } from '../components/career/CareerAdminSection';
+import { TutorAdminSection } from '../components/tutor/TutorAdminSection';
+import { CmsDashboardView } from '../components/cms/CmsDashboardView';
+import { CmsContentManager } from '../components/cms/CmsContentManager';
+import { SourceRegistryView } from '../components/cms/SourceRegistryView';
+import { CmsReviewsView } from '../components/cms/CmsReviewsView';
+import { CmsValidationView } from '../components/cms/CmsValidationView';
+import { CmsPermissionsBar } from '../components/cms/CmsPermissionsBar';
 import { ASSESSMENT_FORMAT_LABELS, QUESTION_TYPE_LABELS, type ReviewStatus } from '../types/assessment';
 import { ROUTES } from '../routes/routes';
 
@@ -34,9 +41,11 @@ export type AdminSection =
   | 'assessments'
   | 'question-bank'
   | 'careers'
+  | 'ai-tutor'
   | 'users'
   | 'reports'
   | 'reviews'
+  | 'validation'
   | 'sources'
   | 'settings';
 
@@ -62,10 +71,15 @@ const SECTION_META: Record<AdminSection, { title: string; description: string }>
     title: 'Career Center Management',
     description: 'Manage role profiles, pathways, interview questions, skill modules, and resume guides.',
   },
+  'ai-tutor': {
+    title: 'AI Tutor Configuration',
+    description: 'Manage retrieval sources, provider/model selection, safety filters, and sanitized error logs.',
+  },
   users: { title: 'Users & Roles', description: 'Placeholder RBAC directory for future Firebase Authentication accounts.' },
   reports: { title: 'Reports', description: 'Planned editorial health and learner completion reporting views.' },
-  reviews: { title: 'Content Reviews', description: 'Citation freshness and peer-review queue.' },
-  sources: { title: 'Source Management', description: 'External authoritative publishers and verification URLs.' },
+  reviews: { title: 'Content Reviews & Schedule', description: 'Review queues, overdue/upcoming deadlines, local demo notifications, and configurable review intervals.' },
+  validation: { title: 'Quality & Validation', description: 'Unified automated report across all 6 existing validators plus CMS integrity, source, and jurisdiction checks.' },
+  sources: { title: 'Source Registry & Verification', description: 'Centralized authoritative reference registry with live URL checks and human verification status.' },
   settings: { title: 'Admin Settings', description: 'Platform governance, disclaimer copy, and review cadence rules.' },
 };
 
@@ -116,7 +130,7 @@ export function AdminSectionPage({ section }: { section: AdminSection }) {
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 <span>{showCreateQuestion ? 'Close Form' : 'New Question'}</span>
               </Button>
-            ) : section !== 'overview' && section !== 'careers' ? (
+            ) : !['overview', 'content', 'sources', 'reviews', 'validation', 'careers', 'ai-tutor'].includes(section) ? (
               <Button variant="primary" size="sm" onClick={triggerPlaceholder}>
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 <span>Add Record (Planned)</span>
@@ -124,6 +138,10 @@ export function AdminSectionPage({ section }: { section: AdminSection }) {
             ) : undefined
           }
         />
+
+        {['overview', 'content', 'sources', 'reviews', 'validation', 'ai-tutor'].includes(section) && (
+          <CmsPermissionsBar />
+        )}
 
         {notice && (
           <div className="mb-6 flex items-center justify-between gap-4 rounded-md border border-[#E2E8F0] bg-[#F3F6FA] px-4 py-3 text-xs text-[#0B1F3A]">
@@ -138,81 +156,11 @@ export function AdminSectionPage({ section }: { section: AdminSection }) {
           </div>
         )}
 
-        {section === 'overview' && (
-          <div className="space-y-8">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <Card>
-                <p className="text-xs text-[#64748B]">Sample Courses</p>
-                <p className="mt-2 font-display text-3xl font-bold text-[#0B1F3A] tabular-nums">
-                  {COURSES.length}
-                </p>
-              </Card>
-              <Card>
-                <p className="text-xs text-[#64748B]">Roadmap Domains</p>
-                <p className="mt-2 font-display text-3xl font-bold text-[#0B1F3A] tabular-nums">
-                  {DOMAINS.length}
-                </p>
-              </Card>
-              <Card>
-                <p className="text-xs text-[#64748B]">Glossary Entries</p>
-                <p className="mt-2 font-display text-3xl font-bold text-[#0B1F3A] tabular-nums">
-                  {GLOSSARY_TERMS.length}
-                </p>
-              </Card>
-              <Card>
-                <p className="text-xs text-[#64748B]">Official Sources</p>
-                <p className="mt-2 font-display text-3xl font-bold text-[#0B1F3A] tabular-nums">
-                  {LIBRARY_RESOURCES.length}
-                </p>
-              </Card>
-            </div>
+        {section === 'overview' && <CmsDashboardView />}
 
-            <div className="grid gap-4 md:grid-cols-3">
-              <Link to={ROUTES.adminContent} className="block">
-                <Card interactive>
-                  <h2 className="text-base font-semibold text-[#0B1F3A]">Content Management</h2>
-                  <p className="mt-1 text-xs text-[#64748B]">Jump to courses, modules, lessons, and glossary queues.</p>
-                </Card>
-              </Link>
-              <Link to={ROUTES.adminReviews} className="block">
-                <Card interactive>
-                  <h2 className="text-base font-semibold text-[#0B1F3A]">Content Reviews</h2>
-                  <p className="mt-1 text-xs text-[#64748B]">Audit last-reviewed dates and jurisdiction tags.</p>
-                </Card>
-              </Link>
-              <Link to={ROUTES.adminSources} className="block">
-                <Card interactive>
-                  <h2 className="text-base font-semibold text-[#0B1F3A]">Source Management</h2>
-                  <p className="mt-1 text-xs text-[#64748B]">Verify outbound links to CMS, HHS, WHO, and X12.</p>
-                </Card>
-              </Link>
-            </div>
-          </div>
-        )}
+        {section === 'content' && <CmsContentManager />}
 
-        {section === 'content' && (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {[
-              { label: 'Courses', count: COURSES.length, to: ROUTES.adminCourses },
-              { label: 'Learning Paths', count: LEARNING_PATHS.length, to: ROUTES.adminLearningPaths },
-              { label: 'Departments', count: DEPARTMENTS.length, to: ROUTES.adminDepartments },
-              { label: 'Modules', count: modulesList.length, to: ROUTES.adminModules },
-              { label: 'Lessons', count: LESSONS.length, to: ROUTES.adminLessons },
-              { label: 'Glossary Terms', count: GLOSSARY_TERMS.length, to: ROUTES.adminGlossary },
-            ].map((card) => (
-              <Link key={card.label} to={card.to}>
-                <Card interactive>
-                  <p className="text-xs text-[#64748B]">{card.label}</p>
-                  <p className="mt-1.5 font-display text-2xl font-bold text-[#0B1F3A] tabular-nums">
-                    {card.count}
-                  </p>
-                </Card>
-              </Link>
-            ))}
-          </div>
-        )}
-
-        {['courses', 'learning-paths', 'departments', 'modules', 'lessons', 'glossary', 'resources', 'assessments', 'question-bank', 'reviews', 'sources'].includes(section) && (
+        {['courses', 'learning-paths', 'departments', 'modules', 'lessons', 'glossary', 'resources', 'assessments', 'question-bank'].includes(section) && (
           <div className="mb-5 max-w-md">
             <SearchInput value={query} onChange={setQuery} placeholder={`Filter ${meta.title.toLowerCase()}...`} />
           </div>
@@ -298,7 +246,7 @@ export function AdminSectionPage({ section }: { section: AdminSection }) {
           />
         )}
 
-        {(section === 'resources' || section === 'sources') && (
+        {section === 'resources' && (
           <DataTable
             rows={LIBRARY_RESOURCES.filter((r) => !q || r.title.toLowerCase().includes(q) || r.publisher.toLowerCase().includes(q))}
             rowKey={(r) => r.id}
@@ -310,6 +258,8 @@ export function AdminSectionPage({ section }: { section: AdminSection }) {
             ]}
           />
         )}
+
+        {section === 'sources' && <SourceRegistryView />}
 
         {section === 'assessments' && (
           <div className="space-y-6">
@@ -516,18 +466,11 @@ export function AdminSectionPage({ section }: { section: AdminSection }) {
 
         {section === 'careers' && <CareerAdminSection />}
 
-        {section === 'reviews' && (
-          <DataTable
-            rows={COURSES.filter((c) => !q || c.title.toLowerCase().includes(q))}
-            rowKey={(r) => r.id}
-            columns={[
-              { key: 'title', header: 'Item', render: (r) => <span className="font-medium text-[#0B1F3A]">{r.title}</span> },
-              { key: 'citations', header: 'Citations', align: 'right', render: (r) => r.citations.length },
-              { key: 'reviewed', header: 'Last Review', align: 'right', render: (r) => <span className="font-mono text-xs">{r.lastReviewedDate}</span> },
-              { key: 'status', header: 'Review State', render: () => <span className="text-xs font-medium text-[#0F766E]">Up to Date (Demo)</span> },
-            ]}
-          />
-        )}
+        {section === 'ai-tutor' && <TutorAdminSection />}
+
+        {section === 'reviews' && <CmsReviewsView />}
+
+        {section === 'validation' && <CmsValidationView />}
 
         {section === 'users' && (
           <DataTable

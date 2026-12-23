@@ -2,10 +2,20 @@ import type { GlossaryRecord } from '../types/glossary';
 import type { GlossaryTerm } from '../types/models';
 import { GLOSSARY_PART_1 } from './glossaryDataPart1';
 import { GLOSSARY_PART_2 } from './glossaryDataPart2';
+import { GLOSSARY_BATCH_2 } from './glossaryDataBatch2';
+import { GLOSSARY_BATCH_3 } from './glossaryDataBatch3';
+import { GLOSSARY_BATCH_4 } from './glossaryDataBatch4';
+import { GLOSSARY_BATCH_5 } from './glossaryDataBatch5';
+import { GLOSSARY_BATCH_6 } from './glossaryDataBatch6';
 
 export const GLOSSARY_RECORDS: GlossaryRecord[] = [
   ...GLOSSARY_PART_1,
   ...GLOSSARY_PART_2,
+  ...GLOSSARY_BATCH_2,
+  ...GLOSSARY_BATCH_3,
+  ...GLOSSARY_BATCH_4,
+  ...GLOSSARY_BATCH_5,
+  ...GLOSSARY_BATCH_6,
 ];
 
 /**
