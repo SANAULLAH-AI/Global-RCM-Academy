@@ -1,0 +1,130 @@
+import type { LabCategoryDefinition } from '../../types/trainingLab';
+
+export const LAB_CATEGORIES: LabCategoryDefinition[] = [
+  {
+    id: 'cat-registration',
+    order: 1,
+    name: 'Patient Registration',
+    summary: 'Collecting accurate demographics, contact details, guarantor records, and insurance intake data.',
+  },
+  {
+    id: 'cat-eligibility',
+    order: 2,
+    name: 'Insurance Eligibility Verification',
+    summary: 'Confirming active coverage, effective dates, subscriber relationships, and plan status before care.',
+  },
+  {
+    id: 'cat-benefits',
+    order: 3,
+    name: 'Benefits Verification',
+    summary: 'Reviewing illustrative deductibles, copayments, coinsurance, out-of-pocket limits, and plan exclusions.',
+  },
+  {
+    id: 'cat-billing-workflow',
+    order: 4,
+    name: 'Medical Billing Workflow',
+    summary: 'Understanding end-to-end handoffs between front desk, clinical teams, coding, billing, and collections.',
+  },
+  {
+    id: 'cat-charge-entry',
+    order: 5,
+    name: 'Charge Entry',
+    summary: 'Translating completed encounter summaries into structured, complete billing line items.',
+  },
+  {
+    id: 'cat-claim-prep',
+    order: 6,
+    name: 'Claim Preparation',
+    summary: 'Validating demographic, provider, diagnosis, service, and payer fields prior to claim creation.',
+  },
+  {
+    id: 'cat-cms1500',
+    order: 7,
+    name: 'CMS-1500 Fundamentals',
+    summary: 'Core structure and operational role of professional outpatient claim formats.',
+  },
+  {
+    id: 'cat-ub04',
+    order: 8,
+    name: 'UB-04 Fundamentals',
+    summary: 'Core structure and operational role of institutional facility claim formats.',
+  },
+  {
+    id: 'cat-scrubbing',
+    order: 9,
+    name: 'Claim Scrubbing',
+    summary: 'Pre-submission automated and manual checks that catch formatting or consistency defects early.',
+  },
+  {
+    id: 'cat-submission',
+    order: 10,
+    name: 'Claim Submission Workflow',
+    summary: 'Routing validated claims through electronic submission pipelines and tracking acknowledgments.',
+  },
+  {
+    id: 'cat-clearinghouse',
+    order: 11,
+    name: 'Clearinghouse Operations',
+    summary: 'How clearinghouses validate syntax, route transactions, and issue front-end rejections.',
+  },
+  {
+    id: 'cat-payment-posting',
+    order: 12,
+    name: 'Payment Posting',
+    summary: 'Applying payer payments, contractual adjustments, and patient responsibility accurately to ledgers.',
+  },
+  {
+    id: 'cat-eob-era',
+    order: 13,
+    name: 'EOB and ERA Interpretation',
+    summary: 'Reading paper Explanations of Benefits and electronic remittance advice records accurately.',
+  },
+  {
+    id: 'cat-ar-mgmt',
+    order: 14,
+    name: 'Accounts Receivable Management',
+    summary: 'Monitoring unpaid claim balances, aging buckets, and clinic cash-flow priorities.',
+  },
+  {
+    id: 'cat-ar-followup',
+    order: 15,
+    name: 'AR Follow-up',
+    summary: 'Prioritizing aging accounts, investigating stalled claims, and documenting structured payer follow-up.',
+  },
+  {
+    id: 'cat-denials',
+    order: 16,
+    name: 'Denial Management',
+    summary: 'Interpreting adjudicated claim denials, identifying root causes, and planning corrective actions.',
+  },
+  {
+    id: 'cat-rejections',
+    order: 17,
+    name: 'Rejection Correction',
+    summary: 'Distinguishing front-end rejections from denials and fixing transmission defects for resubmission.',
+  },
+  {
+    id: 'cat-appeals',
+    order: 18,
+    name: 'Appeals Fundamentals',
+    summary: 'Organizing supporting documentation and timely written reconsideration packets for denied claims.',
+  },
+  {
+    id: 'cat-prior-auth',
+    order: 19,
+    name: 'Prior Authorization',
+    summary: 'Identifying when advance payer approval may be required and tracking authorization references.',
+  },
+  {
+    id: 'cat-payer-comm',
+    order: 20,
+    name: 'Payer Communication',
+    summary: 'Conducting focused, documented status inquiries using structured call notes and reference numbers.',
+  },
+  {
+    id: 'cat-rcm-analysis',
+    order: 21,
+    name: 'Revenue Cycle Analysis',
+    summary: 'Spotting recurring workflow bottlenecks, rework patterns, and front-end prevention opportunities.',
+  },
+];

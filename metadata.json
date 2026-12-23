@@ -1,0 +1,6 @@
+{
+  "name": "Global RCM Academy",
+  "description": "A scalable global educational platform foundation for Medical Billing, Medical Coding, Healthcare Administration, and Revenue Cycle Management (RCM).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
