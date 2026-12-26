@@ -12,6 +12,7 @@ Global RCM Academy runs a **Node.js / Express** backend (`server.ts`) that:
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | For live AI Tutor | Server-side Gemini API key (never prefixed with `VITE_`) |
+| `VITE_FIREBASE_API_KEY` | Required for Auth / Firestore | Firebase Web API key loaded from `.env` locally (gitignored) or host env at build time |
 | `APP_URL` | Recommended | Canonical HTTPS origin used in `/sitemap.xml` and `/robots.txt` |
 | `STAFF_ROLE_ALLOWLIST_JSON` | Optional | JSON object mapping verified staff emails to RBAC roles, e.g. `{"reviewer@org.com":"editorial-reviewer"}` |
 | `GOOGLE_SITE_VERIFICATION` | Optional | Real token from Google Search Console (leave blank until obtained) |

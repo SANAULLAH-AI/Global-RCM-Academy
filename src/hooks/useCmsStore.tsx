@@ -358,7 +358,7 @@ export function CmsProvider({ children }: { children: ReactNode }) {
         records: [newRec, ...prev.records],
         updatedAt: new Date().toISOString(),
       }));
-      if (auth.currentUser) {
+      if (auth?.currentUser) {
         void cmsRepository
           .saveCmsRecordWithRevision(newRec, 'Initial draft creation.', state.activeStaffRole)
           .catch((err) => {
@@ -426,7 +426,7 @@ export function CmsProvider({ children }: { children: ReactNode }) {
         records: prev.records.map((r) => (r.id === recordId ? updated : r)),
         updatedAt: new Date().toISOString(),
       }));
-      if (auth.currentUser) {
+      if (auth?.currentUser) {
         void cmsRepository
           .saveCmsRecordWithRevision(updated, summaryText, state.activeStaffRole)
           .catch((err) => {
@@ -523,7 +523,7 @@ export function CmsProvider({ children }: { children: ReactNode }) {
         records: prev.records.map((r) => (r.id === recordId ? updated : r)),
         updatedAt: nowIso,
       }));
-      if (auth.currentUser) {
+      if (auth?.currentUser) {
         void cmsRepository
           .saveCmsRecordWithRevision(updated, cleanComment, state.activeStaffRole)
           .catch((err) => {
@@ -596,7 +596,7 @@ export function CmsProvider({ children }: { children: ReactNode }) {
         records: prev.records.map((r) => (r.id === recordId ? restored : r)),
         updatedAt: nowIso,
       }));
-      if (auth.currentUser) {
+      if (auth?.currentUser) {
         void cmsRepository
           .saveCmsRecordWithRevision(
             restored,
@@ -649,7 +649,7 @@ export function CmsProvider({ children }: { children: ReactNode }) {
           updatedAt: new Date().toISOString(),
         };
       });
-      if (auth.currentUser) {
+      if (auth?.currentUser) {
         void cmsRepository.saveSourceRecord(full, state.activeStaffRole).catch((err) => {
           console.warn('[CMS] Deferred Firestore sync after saveSource:', err);
         });

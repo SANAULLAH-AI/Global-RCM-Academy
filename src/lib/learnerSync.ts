@@ -71,9 +71,18 @@ export function computeStreakFromDates(dates: string[] = [], now: Date = new Dat
  * Unions completions/bookmarks/enrollments/section progress, keeps newer note revisions,
  * prevents duplicates, and never silently discards newer timestamps.
  */
+function safeArray<T>(val: unknown): T[] {
+  return Array.isArray(val) ? (val as T[]) : [];
+}
+
+function safeRecord<T>(val: unknown): Record<string, T> {
+  return val && typeof val === 'object' && !Array.isArray(val) ? (val as Record<string, T>) : {};
+}
+
 export function mergeUserProgress(local: UserProgress, cloud: Partial<UserProgress>): UserProgress {
   const noteMap = new Map<string, UserProgress['notes'][number]>();
-  for (const n of [...(cloud.notes ?? []), ...(local.notes ?? [])]) {
+  for (const n of [...safeArray<UserProgress['notes'][number]>(cloud.notes), ...safeArray<UserProgress['notes'][number]>(local.notes)]) {
+    if (!n || typeof n !== 'object' || !n.id) continue;
     const prev = noteMap.get(n.id);
     if (!prev || parseTimeMs(n.updatedAt) >= parseTimeMs(prev.updatedAt)) {
       noteMap.set(n.id, n);
@@ -84,7 +93,11 @@ export function mergeUserProgress(local: UserProgress, cloud: Partial<UserProgre
   );
 
   const visitMap = new Map<string, NonNullable<UserProgress['recentlyViewed']>[number]>();
-  for (const v of [...(cloud.recentlyViewed ?? []), ...(local.recentlyViewed ?? [])]) {
+  for (const v of [
+    ...safeArray<NonNullable<UserProgress['recentlyViewed']>[number]>(cloud.recentlyViewed),
+    ...safeArray<NonNullable<UserProgress['recentlyViewed']>[number]>(local.recentlyViewed),
+  ]) {
+    if (!v || typeof v !== 'object' || !v.lessonId) continue;
     const prev = visitMap.get(v.lessonId);
     if (!prev || parseTimeMs(v.viewedAt) >= parseTimeMs(prev.viewedAt)) {
       visitMap.set(v.lessonId, v);
@@ -95,23 +108,32 @@ export function mergeUserProgress(local: UserProgress, cloud: Partial<UserProgre
     .slice(0, 30);
 
   const sectionProgress: Record<string, string[]> = {};
+  const cloudSections = safeRecord<string[]>(cloud.sectionProgress);
+  const localSections = safeRecord<string[]>(local.sectionProgress);
   const allSectionKeys = new Set([
-    ...Object.keys(cloud.sectionProgress ?? {}),
-    ...Object.keys(local.sectionProgress ?? {}),
+    ...Object.keys(cloudSections),
+    ...Object.keys(localSections),
   ]);
   for (const k of allSectionKeys) {
-    sectionProgress[k] = uniqueStrings(local.sectionProgress?.[k], cloud.sectionProgress?.[k]);
+    sectionProgress[k] = uniqueStrings(safeArray<string>(localSections[k]), safeArray<string>(cloudSections[k]));
   }
 
   const historyMap = new Map<string, NonNullable<UserProgress['lessonHistory']>[number]>();
-  for (const h of [...(cloud.lessonHistory ?? []), ...(local.lessonHistory ?? [])]) {
+  for (const h of [
+    ...safeArray<NonNullable<UserProgress['lessonHistory']>[number]>(cloud.lessonHistory),
+    ...safeArray<NonNullable<UserProgress['lessonHistory']>[number]>(local.lessonHistory),
+  ]) {
+    if (!h || typeof h !== 'object' || !h.lessonId) continue;
     historyMap.set(`${h.lessonId}|${h.action}|${h.timestamp}`, h);
   }
   const mergedHistory = Array.from(historyMap.values())
     .sort((a, b) => parseTimeMs(b.timestamp) - parseTimeMs(a.timestamp))
     .slice(0, 100);
 
-  const activityDates = uniqueStrings(local.activityDates, cloud.activityDates).sort();
+  const activityDates = uniqueStrings(
+    safeArray<string>(local.activityDates),
+    safeArray<string>(cloud.activityDates)
+  ).sort();
   const lastAccessed =
     parseTimeMs(local.lastAccessed?.timestamp) >= parseTimeMs(cloud.lastAccessed?.timestamp)
       ? local.lastAccessed ?? cloud.lastAccessed
@@ -251,7 +273,13 @@ async function readSyncDoc<T>(
   if (!snap.exists()) return null;
   const raw = snap.data() as { payloadJson?: unknown };
   if (typeof raw.payloadJson !== 'string') return null;
-  return JSON.parse(raw.payloadJson) as Partial<T>;
+  try {
+    const parsed = JSON.parse(raw.payloadJson) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    return parsed as Partial<T>;
+  } catch {
+    return null;
+  }
 }
 
 export async function syncLearnerSnapshot(
@@ -266,7 +294,7 @@ export async function syncLearnerSnapshot(
   mergedLab: LabProgressState;
   syncedAt?: string;
 }> {
-  const user = auth.currentUser;
+  const user = auth?.currentUser;
   if (!user) {
     return {
       ok: false,
@@ -313,7 +341,7 @@ export async function syncLearnerSnapshot(
 }
 
 export async function publishPublicCertificate(cert: Certificate): Promise<boolean> {
-  const user = auth.currentUser;
+  const user = auth?.currentUser;
   if (!user || !user.emailVerified) return false;
   if (!CERT_ID_PATTERN.test(cert.certificateId)) return false;
   if (cert.scorePercentage < 70 || cert.scorePercentage > 100) return false;
@@ -352,7 +380,7 @@ export async function fetchPublicCertificate(
 }
 
 export async function deleteLearnerCloudData(): Promise<number> {
-  const user = auth.currentUser;
+  const user = auth?.currentUser;
   if (!user) throw new Error('Sign in required to delete cloud-synced data.');
   const docIds = ['progress', 'assessments', 'lab', 'career'] as const;
   let removed = 0;

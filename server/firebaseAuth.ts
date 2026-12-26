@@ -34,21 +34,85 @@ function getFirebaseAdminAuth() {
   return getAuth(app);
 }
 
-function loadAllowlist(): Record<string, StaffRole> {
-  const raw = process.env.STAFF_ROLE_ALLOWLIST_JSON?.trim();
-  if (!raw) return {};
+export interface ParsedAllowlistResult {
+  configured: boolean;
+  parseError: boolean;
+  validEntries: Record<string, StaffRole>;
+  validEntryCount: number;
+  malformedEntryCount: number;
+  roleCounts: Record<string, number>;
+}
+
+/**
+ * Fail-closed parser for STAFF_ROLE_ALLOWLIST_JSON.
+ * Accepts strictly a JSON object mapping verified emails to known StaffRole keys.
+ */
+export function parseStaffAllowlist(rawInput?: string): ParsedAllowlistResult {
+  const raw = (rawInput ?? '').trim();
+  if (!raw) {
+    return {
+      configured: false,
+      parseError: false,
+      validEntries: {},
+      validEntryCount: 0,
+      malformedEntryCount: 0,
+      roleCounts: {},
+    };
+  }
   try {
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    const out: Record<string, StaffRole> = {};
-    for (const [email, role] of Object.entries(parsed)) {
-      if (typeof role === 'string' && VALID_ROLES.has(role as StaffRole)) {
-        out[email.trim().toLowerCase()] = role as StaffRole;
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return {
+        configured: true,
+        parseError: true,
+        validEntries: {},
+        validEntryCount: 0,
+        malformedEntryCount: 1,
+        roleCounts: {},
+      };
+    }
+    const validEntries: Record<string, StaffRole> = {};
+    const roleCounts: Record<string, number> = {};
+    let validEntryCount = 0;
+    let malformedEntryCount = 0;
+    for (const [email, role] of Object.entries(parsed as Record<string, unknown>)) {
+      const cleanEmail = email.trim().toLowerCase();
+      if (
+        cleanEmail.includes('@') &&
+        cleanEmail.length >= 5 &&
+        !cleanEmail.includes(' ') &&
+        typeof role === 'string' &&
+        VALID_ROLES.has(role as StaffRole)
+      ) {
+        validEntries[cleanEmail] = role as StaffRole;
+        roleCounts[role] = (roleCounts[role] ?? 0) + 1;
+        validEntryCount += 1;
+      } else {
+        malformedEntryCount += 1;
       }
     }
-    return out;
+    return {
+      configured: true,
+      parseError: false,
+      validEntries,
+      validEntryCount,
+      malformedEntryCount,
+      roleCounts,
+    };
   } catch {
-    return {};
+    return {
+      configured: true,
+      parseError: true,
+      validEntries: {},
+      validEntryCount: 0,
+      malformedEntryCount: 1,
+      roleCounts: {},
+    };
   }
+}
+
+function loadAllowlist(): Record<string, StaffRole> {
+  return parseStaffAllowlist(process.env.STAFF_ROLE_ALLOWLIST_JSON).validEntries;
 }
 
 export interface VerifiedStaffContext {
@@ -115,10 +179,10 @@ export interface StaffAllowlistSummary {
 }
 
 export function getStaffAllowlistSummary(): StaffAllowlistSummary {
-  const raw = process.env.STAFF_ROLE_ALLOWLIST_JSON?.trim();
   const validRoles = Array.from(VALID_ROLES);
   const schemaExample = '{"reviewer@organization.org":"editorial-reviewer","editor@organization.org":"editor"}';
-  if (!raw) {
+  const result = parseStaffAllowlist(process.env.STAFF_ROLE_ALLOWLIST_JSON);
+  if (!result.configured) {
     return {
       configured: false,
       validEntryCount: 0,
@@ -130,54 +194,28 @@ export function getStaffAllowlistSummary(): StaffAllowlistSummary {
       note: 'STAFF_ROLE_ALLOWLIST_JSON is not set. Only the bootstrapped verified admin email can access staff routes.',
     };
   }
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      return {
-        configured: true,
-        validEntryCount: 0,
-        malformedEntryCount: 1,
-        parseError: true,
-        roleCounts: {},
-        schemaExample,
-        validRoles,
-        note: 'STAFF_ROLE_ALLOWLIST_JSON must be a JSON object mapping verified emails to valid staff role keys.',
-      };
-    }
-    let validEntryCount = 0;
-    let malformedEntryCount = 0;
-    const roleCounts: Record<string, number> = {};
-    for (const [email, role] of Object.entries(parsed as Record<string, unknown>)) {
-      const cleanEmail = email.trim().toLowerCase();
-      if (cleanEmail.includes('@') && typeof role === 'string' && VALID_ROLES.has(role as StaffRole)) {
-        validEntryCount += 1;
-        roleCounts[role] = (roleCounts[role] ?? 0) + 1;
-      } else {
-        malformedEntryCount += 1;
-      }
-    }
-    return {
-      configured: true,
-      validEntryCount,
-      malformedEntryCount,
-      parseError: false,
-      roleCounts,
-      schemaExample,
-      validRoles,
-      note: 'Emails are never returned by this endpoint. Role changes require updating the secret manager and restarting.',
-    };
-  } catch {
+  if (result.parseError) {
     return {
       configured: true,
       validEntryCount: 0,
-      malformedEntryCount: 1,
+      malformedEntryCount: result.malformedEntryCount,
       parseError: true,
       roleCounts: {},
       schemaExample,
       validRoles,
-      note: 'STAFF_ROLE_ALLOWLIST_JSON failed JSON parsing and was ignored (fail-closed).',
+      note: 'STAFF_ROLE_ALLOWLIST_JSON failed validation/parsing and was ignored (fail-closed).',
     };
   }
+  return {
+    configured: true,
+    validEntryCount: result.validEntryCount,
+    malformedEntryCount: result.malformedEntryCount,
+    parseError: false,
+    roleCounts: result.roleCounts,
+    schemaExample,
+    validRoles,
+    note: 'Emails are never returned by this endpoint. Role changes require updating the secret manager and restarting.',
+  };
 }
 
 export function getFirebaseAuthStatus() {
@@ -187,9 +225,10 @@ export function getFirebaseAuthStatus() {
     projectId: projectId ?? null,
     mode: 'firebase-id-token-verification',
     legacyHeaderAuthDisabled: true,
+    revocationCheckAvailable: false,
     adminSdkFirestoreWritesAvailable: false,
     allowlistConfigured: Boolean(process.env.STAFF_ROLE_ALLOWLIST_JSON?.trim()),
-    note: 'Verifies Firebase Auth Bearer ID tokens via Google public keys (no IAM service-account key required). Server-side Admin SDK Firestore reads/writes and user management are unavailable on Starter Tier.',
+    note: 'Verifies Firebase Auth Bearer ID tokens via Google public keys (signature, issuer, audience, expiry — no IAM key required). Token revocation checks and Admin SDK Firestore reads/writes require IAM privileges unavailable on Starter Tier.',
   };
 }
 

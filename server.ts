@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express from 'express';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -60,8 +61,16 @@ async function startServer() {
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '64kb' }));
 
-  // Baseline HTTP security headers (iframe-safe: omits X-Frame-Options)
-  app.use((_req, res, next) => {
+  // Correlation Request ID + baseline HTTP security headers (iframe-safe: omits X-Frame-Options)
+  app.use((req, res, next) => {
+    const incomingId = req.get('x-request-id');
+    const requestId =
+      incomingId && /^[a-zA-Z0-9_-]{8,64}$/.test(incomingId)
+        ? incomingId
+        : crypto.randomUUID();
+    res.setHeader('X-Request-Id', requestId);
+    (req as express.Request & { requestId?: string }).requestId = requestId;
+
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
@@ -69,6 +78,32 @@ async function startServer() {
     if (IS_PROD) {
       res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     }
+    if (
+      req.path.startsWith('/api/admin') ||
+      req.path.startsWith('/api/tutor/admin') ||
+      req.path === '/api/cms/tutor-sync' ||
+      req.path === '/api/cms/verify-url'
+    ) {
+      res.setHeader('Cache-Control', 'no-store');
+    }
+    next();
+  });
+
+  // Per-IP rate limiter for protected administrative routes (60 req/min)
+  const adminRateBuckets = new Map<string, number[]>();
+  app.use('/api/admin', (req, res, next) => {
+    const ipKey = req.ip || req.socket.remoteAddress || 'unknown';
+    const now = Date.now();
+    const recent = (adminRateBuckets.get(ipKey) ?? []).filter((t) => now - t < 60_000);
+    if (recent.length >= 60) {
+      res.status(429).json({
+        ok: false,
+        error: 'Rate limit exceeded for administrative endpoints (max 60/minute).',
+      });
+      return;
+    }
+    recent.push(now);
+    adminRateBuckets.set(ipKey, recent);
     next();
   });
 
@@ -154,6 +189,34 @@ async function startServer() {
   const { TRAINING_SIMULATIONS } = await import('./src/data/trainingLab');
   const { INITIAL_ASSESSMENTS, INITIAL_QUESTIONS } = await import('./src/data/assessments');
   const { buildInitialSourceRegistry } = await import('./src/utils/cmsWorkflow');
+
+  // Unified sanitized readiness endpoint (public; exposes zero secrets or emails)
+  app.get('/api/health', (_req, res) => {
+    const authStatus = getFirebaseAuthStatus();
+    const tutorHealth = getTutorHealth();
+    res.json({
+      ok: true,
+      timestamp: new Date().toISOString(),
+      environment: IS_PROD ? 'production' : 'development',
+      uptimeSeconds: Math.round(process.uptime()),
+      services: {
+        backend: 'ok',
+        firebaseAuthConfigured: authStatus.configured,
+        adminSdkFirestoreWritesAvailable: authStatus.adminSdkFirestoreWritesAvailable,
+        cmsGovernance: getCmsGovernanceStatus(),
+        tutor: tutorHealth,
+      },
+      baseline: {
+        domains: MASTER_DOMAINS.length,
+        lessonsTotal: LEARNING_ENGINE_LESSONS.length,
+        lessonsPublished: LEARNING_ENGINE_LESSONS.filter((l) => l.governance.contentStatus === 'published').length,
+        glossary: GLOSSARY_RECORDS.length,
+        simulations: TRAINING_SIMULATIONS.length,
+        assessments: INITIAL_ASSESSMENTS.length,
+        questions: INITIAL_QUESTIONS.length,
+      },
+    });
+  });
 
   app.get('/api/admin/me', requireStaffPermission(), (req: import('./server/firebaseAuth').AuthenticatedRequest, res) => {
     res.json({
@@ -698,6 +761,25 @@ async function startServer() {
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }
+
+  // Global sanitized error handler (never leaks stack traces or secrets)
+  app.use((err: unknown, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    const requestId = (req as express.Request & { requestId?: string }).requestId ?? null;
+    const status =
+      typeof err === 'object' && err !== null && 'status' in err && typeof (err as { status?: unknown }).status === 'number'
+        ? (err as { status: number }).status
+        : 500;
+    const safeStatus = status >= 400 && status < 600 ? status : 500;
+    const message =
+      safeStatus === 413
+        ? 'Request payload exceeds the 64kb limit.'
+        : safeStatus === 400
+          ? 'Invalid JSON request body.'
+          : 'An unexpected server error occurred.';
+    if (!res.headersSent) {
+      res.status(safeStatus).json({ ok: false, error: message, requestId });
+    }
+  });
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Global RCM Academy server listening on http://localhost:${PORT} (${IS_PROD ? 'prod' : 'dev'})`);

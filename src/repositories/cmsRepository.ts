@@ -69,7 +69,7 @@ export const cmsRepository = {
     changeSummary: string,
     actorRole: StaffRole
   ): Promise<{ recordId: string; revisionId: string }> {
-    const user = auth.currentUser;
+    const user = auth?.currentUser;
     if (!user) throw new Error('Sign in required to persist CMS records to Firestore.');
     const recordId = sanitizeId(record.id);
     const revisionId = sanitizeId(`rev-${record.version.replace(/\./g, '-')}-${Date.now()}`);
@@ -179,7 +179,7 @@ export const cmsRepository = {
   },
 
   async saveSourceRecord(source: SourceRegistryRecord, actorRole: StaffRole): Promise<string> {
-    const user = auth.currentUser;
+    const user = auth?.currentUser;
     if (!user) throw new Error('Sign in required to persist Source Registry items.');
     const sourceId = sanitizeId(source.id);
     const path = `sourceRegistry/${sourceId}`;
@@ -243,7 +243,7 @@ export const cmsRepository = {
     outcome: 'success' | 'denied' | 'error';
     summary: string;
   }): Promise<void> {
-    const user = auth.currentUser;
+    const user = auth?.currentUser;
     if (!user) return;
     const logId = sanitizeId(`log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`);
     const path = `auditLogs/${logId}`;
@@ -273,7 +273,7 @@ export const cmsRepository = {
     },
     actorRole: StaffRole
   ): Promise<void> {
-    const user = auth.currentUser;
+    const user = auth?.currentUser;
     if (!user) throw new Error('Sign in required to save platform settings.');
     const path = 'platformSettings/ai-tutor';
     try {

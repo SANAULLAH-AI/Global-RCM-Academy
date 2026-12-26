@@ -10,6 +10,7 @@ import {
 import {
   auth,
   authorizedAdminFetch,
+  mapFirebaseAuthError,
   signInStaffWithGoogle,
   signOutStaff,
   testFirestoreConnection,
@@ -84,6 +85,10 @@ export function AuthRoleProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (!auth) {
+      setAuthReady(true);
+      return;
+    }
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setFirebaseUser(user);
       void verifyWithServer(user).finally(() => setAuthReady(true));
@@ -98,9 +103,7 @@ export function AuthRoleProvider({ children }: { children: ReactNode }) {
       setFirebaseUser(user);
       await verifyWithServer(user);
     } catch (error) {
-      setAuthError(
-        error instanceof Error ? error.message : 'Google sign-in was cancelled or failed.'
-      );
+      setAuthError(mapFirebaseAuthError(error));
     }
   }, [verifyWithServer]);
 

@@ -44,6 +44,9 @@ jobs:
           console.log('Validators passed:', lv.totalLessons, 'lessons,', lab.valid);
           "
 
+      - name: Automated regression suite
+        run: npx tsx tests/day11-12-regression.ts
+
       - name: Production build
         run: bun run build
 

@@ -446,14 +446,14 @@ export function AssessmentProvider({ children }: { children: ReactNode }) {
           scorePercentage: result.percentage,
           gradeLabel: computeGradeLabel(result.percentage),
           academyName: 'Global RCM Academy',
-          verificationNote: auth.currentUser?.emailVerified
+          verificationNote: auth?.currentUser?.emailVerified
             ? 'Issued with optional public verification ID lookup enabled.'
             : 'Local educational completion record stored in this browser workspace.',
           disclaimer:
             'Educational Completion Certificate only. Not an AAPC, AHIMA, university, government, or other accredited professional certification.',
           status: 'active',
         };
-        if (auth.currentUser?.emailVerified) {
+        if (auth?.currentUser?.emailVerified) {
           const certRef = certificateIssued;
           void publishPublicCertificate(certRef)
             .then((published) => {

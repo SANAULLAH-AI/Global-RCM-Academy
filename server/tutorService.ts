@@ -204,11 +204,22 @@ export class GeminiTutorProvider implements TutorProvider {
       .filter(Boolean)
       .join('\n');
 
-    const interaction = await ai.interactions.create({
-      model: config.geminiModel,
-      input: promptText,
-      system_instruction: systemInstruction,
-      store: false,
+    const GEMINI_TIMEOUT_MS = 20_000;
+    let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
+    const interaction = await Promise.race([
+      ai.interactions.create({
+        model: config.geminiModel,
+        input: promptText,
+        system_instruction: systemInstruction,
+        store: false,
+      }),
+      new Promise<never>((_, reject) => {
+        timeoutHandle = setTimeout(() => {
+          reject(new Error('Gemini request timed out after 20 seconds.'));
+        }, GEMINI_TIMEOUT_MS);
+      }),
+    ]).finally(() => {
+      if (timeoutHandle) clearTimeout(timeoutHandle);
     });
 
     const output = (interaction.output_text ?? '').trim();

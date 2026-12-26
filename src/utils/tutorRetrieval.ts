@@ -472,11 +472,17 @@ export function retrieveTutorKnowledge(
 
     if (rawScore <= 0) continue;
 
-    // Jurisdiction affinity boost
+    // Strict separation when learner explicitly chooses International or United States scope
     let jurWeight = 1.0;
     if (options.jurisdiction && options.jurisdiction !== 'auto') {
       const docJur = doc.jurisdiction.toLowerCase();
       const targetJur = options.jurisdiction.toLowerCase();
+      if (targetJur === 'international' && docJur === 'united states') {
+        continue;
+      }
+      if (targetJur === 'united states' && docJur === 'international') {
+        continue;
+      }
       if (docJur.includes(targetJur)) jurWeight = 1.25;
       else if (docJur.includes('global') || docJur.includes('comparative')) jurWeight = 1.05;
       else jurWeight = 0.85;

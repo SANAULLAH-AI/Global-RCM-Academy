@@ -340,6 +340,7 @@ service cloud.firestore {
               'stage', 'assignedReviewer', 'nextReviewDate', 'updatedAt'
             ])
             && incoming().stage != 'published'
+            && (incoming().stage != 'approved' || existing().authorUid != request.auth.uid || isAdmin())
           )
         );
       allow delete: if isBootstrappedAdmin() && isValidId(recordId);

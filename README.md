@@ -2,7 +2,7 @@
 
 **Global RCM Academy** is an open-access, no-login educational platform for Medical Billing, Medical Coding, Healthcare Administration, and Revenue Cycle Management (RCM)—serving beginners through experienced leaders worldwide.
 
-> **Current Release (Day 9–10):** 37 taxonomy domains · 210 total lessons (183 `published`, 27 `in-review`) · 257 glossary terms · 39 fictional zero-PHI Training Lab simulations across 21 categories (0 empty) · 15 assessments / 251 questions (75 `verified`, 176 `in-review`) · 937 CMS governance records · 36 pending Source Registry entries · grounded Gemini AI Tutor · Firebase Auth & Firestore security rules.
+> **Current Release (Day 11–12):** 37 taxonomy domains · 210 total lessons (183 `published`, 27 `in-review`) · 257 glossary terms · 39 fictional zero-PHI Training Lab simulations across 21 categories (0 empty) · 15 assessments / 251 questions (75 `verified`, 176 `in-review`) · 937 CMS governance records · 36 pending Source Registry entries · 945 public search entries · grounded Gemini AI Tutor · automated regression suite (`tests/day11-12-regression.ts`) · Firebase Auth & Firestore security rules.
 >
 > **Important Notice:** Educational platform only. Not HIPAA-certified, not externally accredited (AAPC/AHIMA/government/university), and contains no real patient PHI or copied proprietary AMA CPT descriptors.
 >

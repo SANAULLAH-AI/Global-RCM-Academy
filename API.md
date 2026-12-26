@@ -5,13 +5,14 @@ All protected routes require a cryptographically verified Firebase Auth Bearer I
 ## Public Routes
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
+| `GET` | `/api/health` | Unified readiness summary across backend, Firebase Auth config, CMS overlay, AI Tutor health, and baseline counts (no secrets or emails). |
 | `GET` | `/api/tutor/health` | Returns AI Tutor configuration booleans and rate-limit mode (no secrets). |
 | `POST` | `/api/tutor/ask` | Anonymous grounded AI Tutor endpoint (`{ message, mode, level, jurisdiction, history, learnerContext }`), rate-limited and capped at 2,000-char messages. |
 | `GET` | `/api/cms/status` | Returns CMS governance overlay summary, tutor health, and Firebase Auth configuration status. |
 | `GET` | `/robots.txt` | Dynamic crawler directive referencing `/sitemap.xml`. |
 | `GET` | `/sitemap.xml` | Valid XML sitemap containing published public educational routes only. |
 
-## Protected Staff & Admin Routes
+## Protected Staff & Admin Routes (Rate-limited: 60 req/min/IP, `Cache-Control: no-store`)
 | Method | Endpoint | Required Permission | Purpose |
 | --- | --- | --- | --- |
 | `GET` | `/api/admin/me` | Any verified staff | Returns verified staff profile and granted permissions. |
@@ -25,9 +26,11 @@ All protected routes require a cryptographically verified Firebase Auth Bearer I
 | `POST` | `/api/cms/tutor-sync` | `ai:sync` | Applies CMS governance overlay to AI Tutor retrieval. |
 | `POST` | `/api/cms/verify-url` | `source:verify` | Performs safe DNS-validated, redirect-checked HEAD reachability check on a public URL (20/min/user). |
 
-## Error Codes
-- `400`: Invalid payload, malformed URL, or blocked internal/private URL target.
+## Headers & Error Codes
+- Every response includes `X-Request-Id` for correlation (sanitized inbound value or generated UUID).
+- `400`: Invalid payload, malformed JSON, malformed URL, or blocked internal/private URL target.
 - `401`: Missing, invalid, or expired Bearer ID token.
 - `403`: Authenticated user lacks verified staff status or required RBAC permission.
+- `413`: Request payload exceeds `64kb` limit.
 - `429`: Per-minute rate limit exceeded.
 - `503`: Required server configuration unavailable.

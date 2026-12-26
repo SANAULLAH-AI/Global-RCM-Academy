@@ -2,6 +2,15 @@
 
 All notable milestone changes to **Global RCM Academy** are summarized below.
 
+## Day 11–12 — Auth Hardening, Operations, Editorial Audit & Automated Regression
+- Moved Firebase Web API key loading to `VITE_FIREBASE_API_KEY` (`.env` locally, gitignored; cleared literal `apiKey` from `firebase-applet-config.json`) and guarded Firebase initialization so public routes remain available even when env config is absent.
+- Extracted shared fail-closed `parseStaffAllowlist()` helper (`server/firebaseAuth.ts`), added mapped Google Sign-In error messages (`mapFirebaseAuthError`), single forced-refresh `401` retry in `authorizedAdminFetch()`, and safe relative return-path validator (`isSafeReturnPath`).
+- Hardened `server.ts` with `X-Request-Id` correlation headers, `Cache-Control: no-store` on private/admin APIs, `/api/admin/*` rate limiting (60 req/min/IP), unified `GET /api/health` readiness endpoint, and a global sanitized error handler.
+- Added 20-second timeout around live Gemini Interactions API calls in `server/tutorService.ts` and fixed strict `United States` vs `International` jurisdiction separation in `src/utils/tutorRetrieval.ts`.
+- Hardened `src/lib/learnerSync.ts` against malformed JSON and non-array cloud payloads.
+- Tightened `firestore.rules` to block reviewer-role authors from self-approving their own CMS records, passed ESLint, and deployed updated rules.
+- Added automated regression suite (`tests/day11-12-regression.ts`) passing 17/17 checks and audited 27 `in-review` lessons, 176 `in-review` questions, and 36 pending sources without auto-approving.
+
 ## Day 9–10 — GitHub Readiness, SEO, Security Headers & Leak Closure
 - Excluded `draft` and `in-review` lessons from public internal search (`src/utils/search.ts`) and AI Tutor retrieval (`src/utils/tutorRetrieval.ts`).
 - Added dynamic `/sitemap.xml` (published educational routes only) and `/robots.txt` in `server.ts`, plus baseline iframe-safe HTTP security headers.
