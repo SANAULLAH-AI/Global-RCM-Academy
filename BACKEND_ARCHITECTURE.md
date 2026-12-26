@@ -64,8 +64,10 @@ Global RCM Academy uses a hybrid architecture:
 2. **Firebase Authentication Failure:** Check `GET /api/health` (`firebaseAuthConfigured`), verify `VITE_FIREBASE_API_KEY` is set in the build host, confirm domain is in Firebase Auth Authorized Domains, and check browser popup blockers.
 3. **Firestore Permission Error:** Confirm the signed-in account has `email_verified === true` and matching role in `/staffProfiles/{uid}` or `/admins/{uid}`, re-run `npx eslint firestore.rules`, and confirm latest `firestore.rules` are deployed.
 4. **Gemini Outage / Timeout:** Calls time out after 20s and automatically return grounded `demo-local` retrieval-only excerpts with no retry loops. Check `GET /api/tutor/health` and server `GEMINI_API_KEY`.
-5. **Broken Sitemap / Deployment Failure:** Verify `APP_URL` is set to the canonical HTTPS origin, verify `bun run lint && bun run build` pass, and confirm `/sitemap.xml` returns HTTP `200` with `application/xml`. Roll back by redeploying the previous known-good Git commit or Cloud Run revision.
+5. **Broken Sitemap / Broken Public Route / Deployment Failure:** Verify `APP_URL` is set to the canonical HTTPS origin, verify `bun run lint && bun run build` pass, and confirm `/sitemap.xml` returns HTTP `200` with `application/xml` and SPA fallback serves nested routes. Roll back by redeploying the previous known-good Git commit or Cloud Run revision.
 6. **Unauthorized Admin Access Attempt:** Inspect `GET /api/admin/audit-logs` with correlation `X-Request-Id`, update `STAFF_ROLE_ALLOWLIST_JSON` in secret manager, and restart the server.
+7. **Accidental Content Status Change:** Check immutable `/cmsRecords/{recordId}/revisions` and `/auditLogs`, restore the prior snapshot as a new `draft` via the CMS Version History UI (never auto-publish), and re-run review/approval.
+8. **Backup Retention:** Keep exported JSON snapshots outside Git in private encrypted storage with explicit owner retention/deletion dates; no automated server-side Firestore backup schedule is configured on Starter Tier.
 
 ## 8. Local Development, Testing & Build
 - Start dev server: `bun run dev` (Express + Vite middleware on port `3000`).

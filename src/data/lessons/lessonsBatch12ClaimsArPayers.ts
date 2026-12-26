@@ -146,6 +146,8 @@ function makeOpsLesson(s: OSpec): UniversalLessonRecord {
     citations: [CIT_ACADEMY_OPS],
     jurisdiction: 'United States',
     payerApplicability: ['US Payers — Educational Workflow'],
+    unverifiedSampleNotice:
+      'In-review US educational draft containing illustrative fictional workflow scenarios. Does not represent official payer policy, actual reimbursement, timely-filing guarantees, or authoritative code guidance; verify current rules with official payer and regulatory references.',
     governance: GOV_B12_OPS,
   };
 }

@@ -73,6 +73,10 @@ runTest('learning engine & training lab validators pass with zero errors', () =>
   const lab = validateTrainingLab();
   assert.equal(lab.valid, true);
   assert.equal(lab.errors.length, 0);
+  const missingNotices = LEARNING_ENGINE_LESSONS.filter(
+    (l) => l.governance.contentStatus === 'in-review' && !l.unverifiedSampleNotice?.trim()
+  ).map((l) => l.lessonId);
+  assert.deepEqual(missingNotices, []);
 });
 
 // 2. Question Bank Structural Validation (all 251 questions)

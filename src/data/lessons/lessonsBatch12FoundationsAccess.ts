@@ -147,6 +147,8 @@ function makeFoundLesson(s: FSpec): UniversalLessonRecord {
     citations: [CIT_ACADEMY_FOUND],
     jurisdiction: s.jurisdiction,
     payerApplicability: s.jurisdiction === 'Global' ? ['All Health Systems'] : ['US Payers — Educational Concept'],
+    unverifiedSampleNotice:
+      'In-review educational draft containing illustrative fictional scenarios. Does not represent official payer policy, actual reimbursement, legal advice, or authoritative code guidance; verify requirements against current official sources.',
     governance: GOV_B12_FOUND,
   };
 }

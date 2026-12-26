@@ -2,11 +2,15 @@
 
 **Global RCM Academy** is an open-access, no-login educational platform for Medical Billing, Medical Coding, Healthcare Administration, and Revenue Cycle Management (RCM)—serving beginners through experienced leaders worldwide.
 
-> **Current Release (Day 11–12):** 37 taxonomy domains · 210 total lessons (183 `published`, 27 `in-review`) · 257 glossary terms · 39 fictional zero-PHI Training Lab simulations across 21 categories (0 empty) · 15 assessments / 251 questions (75 `verified`, 176 `in-review`) · 937 CMS governance records · 36 pending Source Registry entries · 945 public search entries · grounded Gemini AI Tutor · automated regression suite (`tests/day11-12-regression.ts`) · Firebase Auth & Firestore security rules.
+> **Current Release (Day 13–14 — Final Handover):** 37 taxonomy domains · 210 total lessons (183 `published`, 27 `in-review` — all 27 with explicit `unverifiedSampleNotice`) · 257 glossary terms · 39 fictional zero-PHI Training Lab simulations across 21 categories (0 empty) · 15 assessments / 251 questions (75 `verified`, 176 `in-review`) · 937 CMS governance records · 36 pending Source Registry entries · 945 public search entries · 554 published sitemap URLs · grounded Gemini AI Tutor · automated regression suite (`tests/day11-12-regression.ts`) · Firebase Auth & Firestore security rules.
 >
 > **Important Notice:** Educational platform only. Not HIPAA-certified, not externally accredited (AAPC/AHIMA/government/university), and contains no real patient PHI or copied proprietary AMA CPT descriptors.
 >
-> **Documentation:** [ARCHITECTURE.md](ARCHITECTURE.md) · [BACKEND_ARCHITECTURE.md](BACKEND_ARCHITECTURE.md) · [API.md](API.md) · [DEPLOYMENT.md](DEPLOYMENT.md) · [SECURITY.md](SECURITY.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [CHANGELOG.md](CHANGELOG.md) · **License:** Unspecified (all rights reserved until the repository owner selects a license).
+> **Documentation:** [ARCHITECTURE.md](ARCHITECTURE.md) · [BACKEND_ARCHITECTURE.md](BACKEND_ARCHITECTURE.md) · [API.md](API.md) · [DEPLOYMENT.md](DEPLOYMENT.md) · [SECURITY.md](SECURITY.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [CHANGELOG.md](CHANGELOG.md)
+>
+> **License Decision (Pending Owner Selection — No License File Applied):**
+> - **Option A (All Rights Reserved):** Owner retains all rights; no reuse or redistribution permission is granted.
+> - **Option B (Open Source):** Owner explicitly selects and adds an open-source license file (e.g., MIT or Apache-2.0) to the repository.
 
 ## Tech Stack
 

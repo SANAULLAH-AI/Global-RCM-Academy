@@ -41,4 +41,21 @@ Inside Google AI Studio Build, open the **GitHub** panel (or use the inline butt
 2. Complete ownership verification (DNS TXT record or HTML verification token).
 3. Submit `https://<YOUR_PRODUCTION_DOMAIN>/sitemap.xml`.
 4. Open [Bing Webmaster Tools](https://www.bing.com/webmasters) and import from Search Console or verify separately, then submit the same sitemap URL.
-5. Note: Indexing timing and rankings are controlled solely by search engines and are never guaranteed.
+5. Monitor excluded/indexed coverage after content updates. Indexing timing and rankings are controlled solely by search engines and are never guaranteed.
+
+## Firebase Web API Key Restriction (Historical Alert `7d858941`)
+1. Open Google Cloud Console for project `crucial-jetty-v9v0l` → **APIs & Services → Credentials** → select the Firebase Browser API key.
+2. Under **Application restrictions → Websites (HTTP referrers)**, add only your exact dev, shared, and production origins (avoid broad wildcards).
+3. Under **API restrictions**, allow only the Firebase client APIs required by this app (**Identity Toolkit API**, **Token Service API**, **Cloud Firestore API**, **Firebase Installations API**). Confirm Gemini / Generative Language API is **not** allowed on this key.
+4. Confirm local dev and production Firebase Auth/Firestore continue working, then dismiss the historical alert for commit `7d858941` in GitHub Security.
+
+## GitHub Branch Protection & Required Checks (Recommended)
+In **Settings → Branches** on `SANAULLAH-AI/Global-RCM-Academy`, protect `main` with:
+- Require pull request before merging.
+- Require status check `Typecheck, Validators, Rules Lint & Build` (from `.github/workflows/ci.yml`) to pass before merge.
+- Disable force pushes and branch deletions.
+
+## Post-Launch Maintenance Checklist
+- Export and validate a manual backup snapshot outside Git (`GET /api/admin/backup` → `POST /api/admin/backup/validate`) before major releases. Retain snapshots in private encrypted storage outside the repo and delete superseded exports per owner retention policy.
+- Run `bun audit`, `bun run lint`, `npx eslint firestore.rules`, and `npx tsx tests/day11-12-regression.ts` on dependency or rule updates.
+- Track SME review batches for the 27 `in-review` lessons, 176 `in-review` questions, and 36 pending Source Registry entries.

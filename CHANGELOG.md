@@ -2,6 +2,11 @@
 
 All notable milestone changes to **Global RCM Academy** are summarized below.
 
+## Day 13–14 — Final Release Hardening, Editorial Notices & Handover
+- Added explicit `unverifiedSampleNotice` warnings to all 14 remaining `in-review` lessons (`ule-197`–`ule-210`) without altering their `in-review` status (now 27/27 `in-review` lessons carry explicit notices).
+- Extended `tests/day11-12-regression.ts` to assert zero missing `unverifiedSampleNotice` entries across all `in-review` lessons.
+- Updated `README.md`, `DEPLOYMENT.md`, `BACKEND_ARCHITECTURE.md`, and `CHANGELOG.md` with explicit two-option LICENSE guidance (no license applied yet), Google Cloud Console API key restriction steps for alert `7d858941`, GitHub branch protection recommendations, accidental status-change recovery, backup retention notes, and post-launch maintenance checklist.
+
 ## Day 11–12 — Auth Hardening, Operations, Editorial Audit & Automated Regression
 - Moved Firebase Web API key loading to `VITE_FIREBASE_API_KEY` (`.env` locally, gitignored; cleared literal `apiKey` from `firebase-applet-config.json`) and guarded Firebase initialization so public routes remain available even when env config is absent.
 - Extracted shared fail-closed `parseStaffAllowlist()` helper (`server/firebaseAuth.ts`), added mapped Google Sign-In error messages (`mapFirebaseAuthError`), single forced-refresh `401` retry in `authorizedAdminFetch()`, and safe relative return-path validator (`isSafeReturnPath`).
