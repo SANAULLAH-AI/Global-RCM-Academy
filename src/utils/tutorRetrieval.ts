@@ -87,8 +87,9 @@ function buildCorpus(): CorpusDoc[] {
   if (cachedCorpus) return cachedCorpus;
   const docs: CorpusDoc[] = [];
 
-  // 1. Universal Learning Engine Lessons & 2. Lesson Sections
+  // 1. Universal Learning Engine Lessons & 2. Lesson Sections (published only)
   for (const l of LEARNING_ENGINE_LESSONS) {
+    if (l.governance.contentStatus !== 'published') continue;
     const ver = mapGovernanceStatus(l.governance.contentStatus);
     docs.push({
       internalId: l.lessonId,
@@ -204,6 +205,27 @@ function buildCorpus(): CorpusDoc[] {
     });
   }
 
+  const domainJurisdictionMap = new Map(MASTER_DOMAINS.map((d) => [d.id, d.jurisdiction]));
+  const SIMULATION_JURISDICTION_OVERRIDES: Record<string, string> = {
+    'sim-34-intl-healthcare-comparison': 'International Comparison',
+    'sim-35-rcm-career-communication': 'Global',
+    'sim-36-rcm-leadership-improvement': 'Global',
+  };
+  const ASSESSMENT_JURISDICTION_OVERRIDES: Record<string, string> = {
+    'asmt-15-international-career-leadership': 'International Comparison',
+  };
+  const QUESTION_JURISDICTION_OVERRIDES: Record<string, string> = {
+    'q-15-07': 'International Comparison',
+  };
+  const resolveSimJurisdiction = (simId: string): string => {
+    if (SIMULATION_JURISDICTION_OVERRIDES[simId]) return SIMULATION_JURISDICTION_OVERRIDES[simId];
+    return 'United States';
+  };
+  const resolveDomainJurisdiction = (domainId: string, override?: string): string => {
+    if (override) return override;
+    return domainJurisdictionMap.get(domainId) ?? 'United States';
+  };
+
   // 7. Practical Training Lab Scenarios
   for (const sim of TRAINING_SIMULATIONS) {
     docs.push({
@@ -213,7 +235,7 @@ function buildCorpus(): CorpusDoc[] {
       excerpt: `${sim.summary} Objectives: ${sim.learningObjectives.join('; ')}.`,
       searchText: `${sim.title} ${sim.summary} ${sim.introContext} ${sim.learningObjectives.join(' ')}`,
       routeOrUrl: `/training-lab/${sim.slug}`,
-      jurisdiction: 'United States',
+      jurisdiction: resolveSimJurisdiction(sim.id),
       verificationStatus: 'published',
       classification: 'Illustrative Example',
       keywords: ['simulation', 'lab', 'practice', sim.difficulty],
@@ -229,8 +251,11 @@ function buildCorpus(): CorpusDoc[] {
       excerpt: `${asmt.description} Skill focus: ${asmt.skillFocus}. Passing benchmark: ${asmt.passingPercentage}%.`,
       searchText: `${asmt.title} ${asmt.description} ${asmt.skillFocus} ${asmt.instructions.join(' ')}`,
       routeOrUrl: `/assessments/${asmt.slug}`,
-      jurisdiction: 'United States',
-      verificationStatus: asmt.reviewStatus === 'verified' || asmt.reviewStatus === 'published' ? 'verified' : 'published',
+      jurisdiction: resolveDomainJurisdiction(
+        asmt.taxonomyDomainId,
+        ASSESSMENT_JURISDICTION_OVERRIDES[asmt.id]
+      ),
+      verificationStatus: asmt.reviewStatus === 'verified' || asmt.reviewStatus === 'published' ? 'verified' : 'educational-sample',
       lastVerifiedDate: asmt.lastReviewed,
       classification: 'Academy Educational Content',
       keywords: ['assessment', 'quiz', 'exam', asmt.skillFocus],
@@ -245,7 +270,10 @@ function buildCorpus(): CorpusDoc[] {
       excerpt: `Q: ${q.prompt} Explanation: ${q.explanation} Common mistake: ${q.commonMistake}`,
       searchText: `${q.topic} ${q.prompt} ${q.explanation} ${q.commonMistake} ${q.learningObjective}`,
       routeOrUrl: '/assessments',
-      jurisdiction: 'United States',
+      jurisdiction: resolveDomainJurisdiction(
+        q.taxonomyDomainId,
+        QUESTION_JURISDICTION_OVERRIDES[q.id]
+      ),
       verificationStatus: q.reviewStatus === 'verified' || q.reviewStatus === 'published' ? 'verified' : 'educational-sample',
       lastVerifiedDate: q.lastVerified,
       classification: q.isIllustrative ? 'Illustrative Example' : 'Academy Educational Content',
@@ -455,7 +483,7 @@ export function retrieveTutorKnowledge(
     }
 
     // Prioritize verified & published sources over educational-sample & draft
-    const verWeight = VERIFICATION_WEIGHT[doc.verificationStatus];
+    const verWeight = VERIFICATION_WEIGHT[effectiveStatus];
     const finalScore = Math.round(rawScore * verWeight * jurWeight * 100) / 100;
 
     if (finalScore > (scored[0]?.score ?? 0) || (scored.length === 0)) {
@@ -472,7 +500,7 @@ export function retrieveTutorKnowledge(
       routeOrUrl: doc.routeOrUrl,
       isExternalUrl: doc.isExternalUrl,
       jurisdiction: doc.jurisdiction,
-      verificationStatus: doc.verificationStatus,
+      verificationStatus: effectiveStatus,
       lastVerifiedDate: doc.lastVerifiedDate,
       classification: doc.classification,
       score: finalScore,

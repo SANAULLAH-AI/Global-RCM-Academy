@@ -1,0 +1,214 @@
+{
+  "entities": {
+    "StaffProfile": {
+      "title": "StaffProfile",
+      "description": "Authorized staff account metadata and RBAC role stored separately from public learner access.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 254 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": {
+          "type": "string",
+          "enum": ["super-admin", "content-admin", "editor", "reviewer", "author", "auditor", "editorial-reviewer", "technical-verifier", "publisher"]
+        },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "active", "createdAt", "updatedAt"]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Trusted marker document designating a verified administrator UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 254 },
+        "grantedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "grantedBy", "createdAt"]
+    },
+    "CmsRecord": {
+      "title": "CmsRecord",
+      "description": "Editorial governance wrapper record synced from the Admin CMS.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 160, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "contentType": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "summary": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "body": { "type": "string", "minLength": 0, "maxLength": 12000 },
+        "jurisdiction": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "stage": {
+          "type": "string",
+          "enum": ["draft", "editorial-review", "technical-verification", "approved", "published", "revision-requested", "rejected", "archived", "scheduled-for-review"]
+        },
+        "sensitivity": { "type": "string", "enum": ["standard", "time-sensitive", "regulatory", "payer-specific"] },
+        "version": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "includeInAiTutor": { "type": "boolean" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "assignedReviewer": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "nextReviewDate": { "type": "string", "minLength": 0, "maxLength": 32 },
+        "sourceIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "slug", "contentType", "title", "summary", "body", "jurisdiction", "stage", "sensitivity", "version", "includeInAiTutor", "authorUid", "authorName", "createdAt", "updatedAt"]
+    },
+    "CmsRevision": {
+      "title": "CmsRevision",
+      "description": "Immutable append-only revision snapshot belonging to a CmsRecord.",
+      "type": "object",
+      "properties": {
+        "revisionId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recordId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "version": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "stage": {
+          "type": "string",
+          "enum": ["draft", "editorial-review", "technical-verification", "approved", "published", "revision-requested", "rejected", "archived", "scheduled-for-review"]
+        },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "summary": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "changeSummary": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["revisionId", "recordId", "version", "stage", "title", "summary", "changeSummary", "actorUid", "actorName", "createdAt"]
+    },
+    "SourceRegistryItem": {
+      "title": "SourceRegistryItem",
+      "description": "Authoritative reference record tracked in the Source Registry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "organization": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "officialUrl": { "type": "string", "minLength": 8, "maxLength": 1000, "pattern": "^https?://" },
+        "category": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "jurisdiction": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "verificationStatus": { "type": "string", "enum": ["pending-review", "verified-by-human", "needs-recheck", "broken-or-inaccessible", "deprecated"] },
+        "reliability": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "urlCheckStatus": { "type": "string", "enum": ["not-checked", "reachable", "unreachable"] },
+        "reviewNotes": { "type": "string", "minLength": 0, "maxLength": 1500 },
+        "active": { "type": "boolean" },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "organization", "title", "officialUrl", "category", "jurisdiction", "verificationStatus", "reliability", "urlCheckStatus", "active", "updatedByUid", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable append-only administrative audit trail entry.",
+      "type": "object",
+      "properties": {
+        "logId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "action": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "resourceType": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "resourceId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorRole": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "outcome": { "type": "string", "enum": ["success", "denied", "error"] },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["logId", "action", "resourceType", "resourceId", "actorUid", "actorRole", "outcome", "summary", "createdAt"]
+    },
+    "PlatformSetting": {
+      "title": "PlatformSetting",
+      "description": "Server-referenced AI Tutor and CMS review-cadence configuration.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tutorEnabled": { "type": "boolean" },
+        "verifiedOnlyDefault": { "type": "boolean" },
+        "rateLimitPerMinute": { "type": "number" },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "updatedByUid", "updatedAt"]
+    },
+    "LearnerSyncState": {
+      "title": "LearnerSyncState",
+      "description": "Optional owner-isolated cloud sync snapshot of anonymous/signed-in learner progress, bookmarks, notes, assessments, and lab scores.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "docId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schemaVersion": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "payloadJson": { "type": "string", "minLength": 2, "maxLength": 250000 },
+        "clientUpdatedAt": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "docId", "schemaVersion", "payloadJson", "clientUpdatedAt", "updatedAt"]
+    },
+    "PublicCertificate": {
+      "title": "PublicCertificate",
+      "description": "Minimal non-PII public verification record for educational completion certificates (get-by-ID only, no list enumeration).",
+      "type": "object",
+      "properties": {
+        "certificateId": { "type": "string", "minLength": 8, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "holderUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "holderDisplayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "assessmentId": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "issuedAt": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "scorePercentage": { "type": "number" },
+        "gradeLabel": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "status": { "type": "string", "enum": ["active", "revoked"] },
+        "revokedReason": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "disclaimer": { "type": "string", "minLength": 1, "maxLength": 320 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["certificateId", "holderUid", "holderDisplayName", "assessmentId", "title", "issuedAt", "scorePercentage", "gradeLabel", "status", "disclaimer", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/staffProfiles/{uid}": {
+      "schema": { "$ref": "#/entities/StaffProfile" },
+      "description": "Staff RBAC profiles isolated from anonymous public visitors."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Trusted administrator marker documents managed exclusively by super-admins."
+    },
+    "/cmsRecords/{recordId}": {
+      "schema": { "$ref": "#/entities/CmsRecord" },
+      "description": "Persistent CMS editorial governance records."
+    },
+    "/cmsRecords/{recordId}/revisions/{revisionId}": {
+      "schema": { "$ref": "#/entities/CmsRevision" },
+      "description": "Immutable revision history snapshots attached to a CMS record."
+    },
+    "/sourceRegistry/{sourceId}": {
+      "schema": { "$ref": "#/entities/SourceRegistryItem" },
+      "description": "Authoritative reference sources and human verification statuses."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Append-only administrative audit logs (immutable after creation)."
+    },
+    "/platformSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/PlatformSetting" },
+      "description": "Platform and AI Tutor governance configuration."
+    },
+    "/test/{docId}": {
+      "schema": { "$ref": "#/entities/PlatformSetting" },
+      "description": "Startup Firestore connectivity probe document (read-only)."
+    },
+    "/learners/{uid}/syncState/{docId}": {
+      "schema": { "$ref": "#/entities/LearnerSyncState" },
+      "description": "Strictly owner-isolated optional learner cloud sync state (no cross-user read or write)."
+    },
+    "/publicCertificates/{certificateId}": {
+      "schema": { "$ref": "#/entities/PublicCertificate" },
+      "description": "Minimal public educational certificate verification lookup (get-by-ID only; no list)."
+    }
+  }
+}

@@ -55,7 +55,7 @@ const ADMIN_NAV = [
 ];
 
 export function AdminLayout({ children }: { children: ReactNode }) {
-  const { role, unlockStaffDemo, lockStaffDemo } = useAuthRole();
+  const { role, authReady, firebaseUser, staff, authError, signInStaff, signOutAdmin } = useAuthRole();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { pathname } = useLocation();
@@ -64,32 +64,50 @@ export function AdminLayout({ children }: { children: ReactNode }) {
     setMobileOpen(false);
   }, [pathname]);
 
-  // Keep admin workspace isolated from ordinary learners
-  if (role !== 'staff') {
+  // Keep admin workspace strictly isolated behind verified Firebase staff authentication
+  if (!authReady) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-4 py-16">
+        <p className="text-sm text-[#475569]">Verifying staff session...</p>
+      </div>
+    );
+  }
+
+  if (role !== 'staff' || !staff) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-[#F8FAFC] px-4 py-16">
         <PageContainer width="narrow">
           <Card padding="lg" className="text-center">
             <Lock className="mx-auto h-7 w-7 text-[#0B1F3A]" aria-hidden="true" />
             <h1 className="mt-4 text-2xl font-bold text-[#0B1F3A]">
-              Staff &amp; Administrator Access Required
+              Staff &amp; Administrator Sign-In Required
             </h1>
             <p className="mx-auto mt-2.5 max-w-lg text-sm text-[#475569] leading-relaxed">
-              This administrative console is completely separated from public and learner navigation.
-              Ordinary learners cannot access editorial management controls. In production, this
-              route will verify server-side staff claims via Firebase Authentication and Firestore
-              security rules.
+              This administrative console is completely separated from public and learner pages.
+              Learners never need to sign in to study the full Academy. Staff must authenticate
+              with an authorized Google account verified by Firebase Authentication and the server.
             </p>
+            {authError && (
+              <div className="mx-auto mt-4 max-w-md rounded-md border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs text-[#991B1B]">
+                {authError}
+              </div>
+            )}
             <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <Button variant="primary" onClick={unlockStaffDemo}>
-                Unlock Staff UI Preview (Read-Only)
-              </Button>
-              <ButtonLink to={ROUTES.learnerDashboard} variant="outline">
-                Return to Learner Workspace
+              {!firebaseUser ? (
+                <Button variant="primary" onClick={() => void signInStaff()}>
+                  Sign In with Google (Staff)
+                </Button>
+              ) : (
+                <Button variant="outline" onClick={() => void signOutAdmin()}>
+                  Sign Out ({firebaseUser.email})
+                </Button>
+              )}
+              <ButtonLink to={ROUTES.home} variant="outline">
+                Return to Public Academy
               </ButtonLink>
             </div>
             <p className="mt-4 text-xs text-[#64748B]">
-              Milestone 2 demonstration gate. No real data mutations occur.
+              Protected by server-verified Firebase ID tokens and Firestore security rules.
             </p>
           </Card>
         </PageContainer>
@@ -153,10 +171,10 @@ export function AdminLayout({ children }: { children: ReactNode }) {
         <div className="border-t border-[#1E3A5F] p-3">
           <button
             type="button"
-            onClick={lockStaffDemo}
+            onClick={() => void signOutAdmin()}
             className="w-full rounded-md px-3 py-2 text-xs font-medium text-[#CBD5E1] hover:bg-[#132D52] hover:text-white transition-colors cursor-pointer"
           >
-            {collapsed ? '🔒' : 'Exit Staff Preview'}
+            {collapsed ? 'Out' : 'Sign Out Staff'}
           </button>
         </div>
       </aside>
@@ -208,10 +226,10 @@ export function AdminLayout({ children }: { children: ReactNode }) {
             <div className="border-t border-[#1E3A5F] p-3">
               <button
                 type="button"
-                onClick={lockStaffDemo}
+                onClick={() => void signOutAdmin()}
                 className="w-full rounded-md px-3 py-2 text-xs font-medium text-[#CBD5E1] hover:bg-[#132D52]"
               >
-                Exit Staff Preview
+                Sign Out Staff
               </button>
             </div>
           </div>
@@ -233,8 +251,8 @@ export function AdminLayout({ children }: { children: ReactNode }) {
             <span className="text-sm font-semibold text-[#0B1F3A] truncate">
               Editorial &amp; Platform Administration
             </span>
-            <span className="hidden sm:inline text-xs font-medium text-[#B45309]">
-              · Read-Only Preview
+            <span className="hidden sm:inline text-xs font-medium text-[#0F766E]">
+              · {staff.email} ({staff.role})
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">

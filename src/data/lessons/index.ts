@@ -12,6 +12,21 @@ import { LESSONS_BATCH5_FOLLOWUP_AND_DENIALS } from './lessonsBatch5FollowupAndD
 import { LESSONS_BATCH5_PAYMENTS_AND_AR } from './lessonsBatch5PaymentsAndAr';
 import { LESSONS_BATCH6_AUTH_AND_CRED } from './lessonsBatch6AuthAndCred';
 import { LESSONS_BATCH6_PAYERS_AND_SPECIALTY } from './lessonsBatch6PayersAndSpecialty';
+import { LESSONS_BATCH7_AUDITING_AND_RISK } from './lessonsBatch7AuditingAndRisk';
+import { LESSONS_BATCH7_HIPAA_AND_COMPLIANCE } from './lessonsBatch7HipaaAndCompliance';
+import { LESSONS_BATCH8_ANALYTICS_AND_KPIS } from './lessonsBatch8AnalyticsAndKpis';
+import { LESSONS_BATCH8_OPERATIONS } from './lessonsBatch8Operations';
+import { LESSONS_BATCH9_AUTOMATION_AND_AI } from './lessonsBatch9AutomationAndAi';
+import { LESSONS_BATCH9_SOFTWARE_AND_EHR } from './lessonsBatch9SoftwareAndEhr';
+import { LESSONS_BATCH10_SPECIALTIES } from './lessonsBatch10Specialties';
+import { LESSONS_BATCH10_FACILITY_AND_PROF } from './lessonsBatch10FacilityAndProf';
+import { LESSONS_BATCH10_TELEHEALTH_ANCILLARY } from './lessonsBatch10TelehealthAncillary';
+import { LESSONS_BATCH11_INTERNATIONAL } from './lessonsBatch11International';
+import { LESSONS_BATCH11_CAREER } from './lessonsBatch11Career';
+import { LESSONS_BATCH11_LEADERSHIP } from './lessonsBatch11Leadership';
+import { LESSONS_BATCH12_CLAIMS_AR_PAYERS } from './lessonsBatch12ClaimsArPayers';
+import { LESSONS_BATCH12_CODING_DEPTH } from './lessonsBatch12CodingDepth';
+import { LESSONS_BATCH12_FOUNDATIONS_ACCESS } from './lessonsBatch12FoundationsAccess';
 import { LESSONS_CYCLE_AND_PAYERS } from './lessonsCycleAndPayers';
 import { LESSONS_FOUNDATIONS } from './lessonsFoundations';
 
@@ -30,6 +45,21 @@ export const LEARNING_ENGINE_LESSONS: UniversalLessonRecord[] = [
   ...LESSONS_BATCH5_FOLLOWUP_AND_DENIALS,
   ...LESSONS_BATCH6_AUTH_AND_CRED,
   ...LESSONS_BATCH6_PAYERS_AND_SPECIALTY,
+  ...LESSONS_BATCH7_HIPAA_AND_COMPLIANCE,
+  ...LESSONS_BATCH7_AUDITING_AND_RISK,
+  ...LESSONS_BATCH8_OPERATIONS,
+  ...LESSONS_BATCH8_ANALYTICS_AND_KPIS,
+  ...LESSONS_BATCH9_SOFTWARE_AND_EHR,
+  ...LESSONS_BATCH9_AUTOMATION_AND_AI,
+  ...LESSONS_BATCH10_SPECIALTIES,
+  ...LESSONS_BATCH10_FACILITY_AND_PROF,
+  ...LESSONS_BATCH10_TELEHEALTH_ANCILLARY,
+  ...LESSONS_BATCH11_INTERNATIONAL,
+  ...LESSONS_BATCH11_CAREER,
+  ...LESSONS_BATCH11_LEADERSHIP,
+  ...LESSONS_BATCH12_CODING_DEPTH,
+  ...LESSONS_BATCH12_FOUNDATIONS_ACCESS,
+  ...LESSONS_BATCH12_CLAIMS_AR_PAYERS,
 ];
 
 export function getEngineLessonBySlug(slug: string): UniversalLessonRecord | undefined {

@@ -5,6 +5,7 @@
 
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AdminShell, LearnerShell, PublicLayout } from './components/layout/AppShell';
+import { RouteMetadata } from './components/seo/RouteMetadata';
 import { AccessibilityProvider } from './hooks/useAccessibility';
 import { AssessmentProvider } from './hooks/useAssessmentStore';
 import { AuthRoleProvider } from './hooks/useAuthRole';
@@ -66,6 +67,7 @@ export default function App() {
             <CmsProvider>
             <TutorProvider>
             <BrowserRouter>
+            <RouteMetadata />
           <Routes>
             {/* 1. Public Website Layout */}
             <Route element={<PublicLayout />}>

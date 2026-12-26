@@ -7,6 +7,11 @@ import { QUESTIONS_BATCH_3 } from './questionsBatch3';
 import { QUESTIONS_BATCH_4 } from './questionsBatch4';
 import { QUESTIONS_BATCH_5 } from './questionsBatch5';
 import { QUESTIONS_BATCH_6 } from './questionsBatch6';
+import { QUESTIONS_BATCH_7 } from './questionsBatch7';
+import { QUESTIONS_BATCH_8 } from './questionsBatch8';
+import { QUESTIONS_BATCH_9 } from './questionsBatch9';
+import { QUESTIONS_BATCH_10 } from './questionsBatch10';
+import { QUESTIONS_BATCH_11 } from './questionsBatch11';
 import { INITIAL_ASSESSMENTS } from './assessments';
 import { MASTER_DOMAINS } from '../taxonomy';
 import { LEARNING_ENGINE_LESSONS } from '../lessons';
@@ -26,6 +31,11 @@ export const INITIAL_QUESTIONS: Question[] = [
   ...QUESTIONS_BATCH_4,
   ...QUESTIONS_BATCH_5,
   ...QUESTIONS_BATCH_6,
+  ...QUESTIONS_BATCH_7,
+  ...QUESTIONS_BATCH_8,
+  ...QUESTIONS_BATCH_9,
+  ...QUESTIONS_BATCH_10,
+  ...QUESTIONS_BATCH_11,
 ];
 
 export function getAssessmentBySlug(

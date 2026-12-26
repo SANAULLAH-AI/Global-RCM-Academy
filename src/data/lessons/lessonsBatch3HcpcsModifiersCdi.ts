@@ -890,6 +890,7 @@ export const LESSONS_BATCH3_HCPCS_MODIFIERS_CDI: UniversalLessonRecord[] = [
     whatComesNext: 'Practice inside the new Coding & CDI Training Lab simulations and Assessment 07.',
     prerequisites: ['ule-037', 'ule-038'],
     previousLessonId: 'ule-038',
+    nextLessonId: 'ule-040',
     explanations: {
       simple: {
         heading: 'Clean Story In Means Clean Results Out',

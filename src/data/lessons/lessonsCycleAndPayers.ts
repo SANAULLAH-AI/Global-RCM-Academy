@@ -281,6 +281,7 @@ export const LESSONS_CYCLE_AND_PAYERS: UniversalLessonRecord[] = [
       'Explore the Master Taxonomy (/taxonomy) to inspect specialized payer domains covering Medicare, Medicaid, Commercial Plans, and Global Frameworks.',
     prerequisites: ['ule-004'],
     previousLessonId: 'ule-004',
+    nextLessonId: 'ule-006',
     explanations: {
       simple: {
         heading: 'The Organization That Reviews the Bill and Pays Its Share',

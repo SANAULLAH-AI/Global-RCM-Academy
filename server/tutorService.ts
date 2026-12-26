@@ -486,26 +486,34 @@ export async function handleTutorAsk(request: TutorAskRequest): Promise<TutorAsk
   const topicHint = retrieval.chunks[0]?.title.split(':')[0] ?? 'this RCM topic';
   const followUpSuggestions = buildFollowUps(request.mode, topicHint);
 
-  // 3. Check selected provider availability honestly (never silently fake live AI)
+  // 3. Check selected provider availability honestly — fall back to retrieval-only excerpts if live AI is unavailable
   const provider = PROVIDERS[adminConfig.activeProvider];
   if (adminConfig.activeProvider === 'gemini' && !provider.isConfigured()) {
     pushErrorLog('CONFIG_MISSING', 'GEMINI_API_KEY is not configured in server environment.', 'gemini');
+    const fallback = await PROVIDERS['demo-local'].generateAnswer({
+      request,
+      chunks: retrieval.chunks,
+      hasSufficientEvidence: retrieval.hasSufficientEvidence,
+      config: adminConfig,
+    });
+    usageSummary.demoRequests += 1;
+    const inputChars = request.message.length + retrieval.chunks.reduce((s, c) => s + c.excerpt.length, 0);
     return {
-      ok: false,
-      reply:
-        'The live Gemini AI provider is selected, but no server-side API key is currently configured. You can switch to Demo Mode (local retrieval only) in the Staff Console or ask an administrator to configure the server secret.',
-      providerUsed: 'unavailable',
-      groundedStatus: 'provider-error',
+      ok: true,
+      reply: fallback.reply,
+      providerUsed: 'demo-local',
+      modelUsed: 'retrieval-only-fallback',
+      groundedStatus: retrieval.hasSufficientEvidence ? 'grounded' : 'insufficient-evidence',
       sources: retrieval.chunks,
       sourceLabels,
       followUpSuggestions,
       recommendedLinks,
-      tokenEstimate: { inputChars: request.message.length, outputChars: 0 },
-      notice: 'Provider unavailable — no simulated AI answer returned.',
+      tokenEstimate: { inputChars, outputChars: fallback.reply.length },
+      notice: 'Live AI unavailable — showing grounded Academy retrieval excerpts only.',
     };
   }
 
-  // 4. Execute provider call
+  // 4. Execute provider call (with honest retrieval-only fallback on upstream failure)
   try {
     const result = await provider.generateAnswer({
       request,
@@ -537,22 +545,31 @@ export async function handleTutorAsk(request: TutorAskRequest): Promise<TutorAsk
   } catch (err) {
     const rawMsg = err instanceof Error ? err.message : 'Unknown upstream AI error';
     const safeMsg = rawMsg.includes('429')
-      ? 'Rate limit or quota reached on the AI provider. Please retry shortly.'
+      ? 'Rate limit or quota reached on the live AI provider. Showing grounded Academy excerpts instead.'
       : rawMsg.includes('403') || rawMsg.includes('API_KEY')
-        ? 'The server-side API key was rejected by the provider. Please check Settings > Secrets.'
-        : 'The AI provider encountered an error generating a grounded answer. Please try again.';
+        ? 'The live AI provider rejected the server key. Showing grounded Academy excerpts instead.'
+        : 'The live AI provider is temporarily unavailable. Showing grounded Academy excerpts instead.';
     pushErrorLog('PROVIDER_ERROR', safeMsg, provider.id);
+    const fallback = await PROVIDERS['demo-local'].generateAnswer({
+      request,
+      chunks: retrieval.chunks,
+      hasSufficientEvidence: retrieval.hasSufficientEvidence,
+      config: adminConfig,
+    });
+    usageSummary.demoRequests += 1;
+    const inputChars = request.message.length + retrieval.chunks.reduce((s, c) => s + c.excerpt.length, 0);
     return {
-      ok: false,
-      reply: safeMsg,
-      providerUsed: 'unavailable',
-      groundedStatus: 'provider-error',
+      ok: true,
+      reply: `${safeMsg}\n\n${fallback.reply}`,
+      providerUsed: 'demo-local',
+      modelUsed: 'retrieval-only-fallback',
+      groundedStatus: retrieval.hasSufficientEvidence ? 'grounded' : 'insufficient-evidence',
       sources: retrieval.chunks,
       sourceLabels,
       followUpSuggestions,
       recommendedLinks,
-      tokenEstimate: { inputChars: request.message.length, outputChars: 0 },
-      notice: 'Upstream provider error — no fabricated answer returned.',
+      tokenEstimate: { inputChars, outputChars: fallback.reply.length + safeMsg.length },
+      notice: 'Upstream provider fallback — grounded Academy excerpts returned without fabricated AI text.',
     };
   }
 }

@@ -41,7 +41,7 @@ export const LESSONS_BATCH1_FOUNDATIONS_AND_SYSTEM: UniversalLessonRecord[] = [
     whatYouShouldStudyFirst: 'Start with What Is Medical Billing? (ule-001) and Understanding the Healthcare Revenue Cycle (ule-004).',
     whatComesNext: 'Continue to Introduction to the US Healthcare System (ule-007) or practice in the Patient Registration Intake Audit simulation.',
     prerequisites: ['ule-001', 'ule-004'],
-    previousLessonId: 'ule-004',
+    previousLessonId: 'ule-005',
     nextLessonId: 'ule-007',
     explanations: {
       simple: {

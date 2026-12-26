@@ -1,6 +1,10 @@
 import { ChevronDown, Menu, Search, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
+import { INITIAL_ASSESSMENTS, INITIAL_QUESTIONS } from '../../data/assessments';
+import { DOMAINS } from '../../data/domains';
+import { MASTER_DOMAINS } from '../../data/taxonomy';
+import { TRAINING_SIMULATIONS } from '../../data/trainingLab';
 import { ROUTES } from '../../routes/routes';
 import { ButtonLink } from '../ui/Button';
 
@@ -13,7 +17,7 @@ interface DropdownItem {
 const EXPLORE_ITEMS: DropdownItem[] = [
   {
     label: 'Explore Learning',
-    description: 'Browse all 39 curriculum domains and sample courses',
+    description: `Browse all ${DOMAINS.length} curriculum domains and courses`,
     to: ROUTES.explore,
   },
   {
@@ -22,12 +26,12 @@ const EXPLORE_ITEMS: DropdownItem[] = [
     to: ROUTES.learningPaths,
   },
   {
-    label: 'Learning Engine (Sample Lessons)',
+    label: 'Learning Engine (Free Lessons)',
     description: 'Interactive 5-depth lessons with diagrams & quizzes',
     to: ROUTES.learningEngine,
   },
   {
-    label: 'Knowledge Taxonomy (37 Domains)',
+    label: `Knowledge Taxonomy (${MASTER_DOMAINS.length} Domains)`,
     description: 'Master RCM classification, specialties & global frameworks',
     to: ROUTES.taxonomy,
   },
@@ -38,12 +42,12 @@ const EXPLORE_ITEMS: DropdownItem[] = [
   },
   {
     label: 'Practical Training Lab',
-    description: '8 interactive fictional billing & RCM simulations',
+    description: `${TRAINING_SIMULATIONS.length} interactive fictional billing & RCM simulations`,
     to: ROUTES.trainingLab,
   },
   {
     label: 'Assessments & Exams',
-    description: '5 validated assessments, 75-question bank & certificates',
+    description: `${INITIAL_ASSESSMENTS.length} assessments, ${INITIAL_QUESTIONS.length}-question bank & certificates`,
     to: ROUTES.assessments,
   },
 ];
@@ -246,7 +250,7 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
           </NavLink>
         </nav>
 
-        {/* Right Actions: Search + Login + Get Started on desktop */}
+        {/* Right Actions: Search + Workspace + Start Learning — Free on desktop */}
         <div className="hidden lg:flex items-center gap-3 shrink-0">
           <button
             type="button"
@@ -257,13 +261,13 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
             <Search className="h-4 w-4" aria-hidden="true" />
           </button>
           <Link
-            to={ROUTES.login}
+            to={ROUTES.learnerDashboard}
             className="px-2 py-1.5 text-sm font-medium text-[#334155] hover:text-[#0B1F3A] whitespace-nowrap shrink-0"
           >
-            Login
+            Workspace
           </Link>
-          <ButtonLink to={ROUTES.getStarted} variant="primary" size="sm">
-            Get Started
+          <ButtonLink to={ROUTES.learningEngine} variant="primary" size="sm">
+            Start Learning — Free
           </ButtonLink>
         </div>
 
@@ -309,22 +313,19 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
             ))}
           </nav>
 
-          <div className="mt-4 pt-4 border-t border-[#E2E8F0] grid grid-cols-2 gap-3">
-            <ButtonLink to={ROUTES.login} variant="outline" size="md" className="w-full">
-              Login
+          <div className="mt-4 pt-4 border-t border-[#E2E8F0] grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <ButtonLink to={ROUTES.learnerDashboard} variant="outline" size="md" className="w-full">
+              Workspace
             </ButtonLink>
-            <ButtonLink to={ROUTES.getStarted} variant="primary" size="md" className="w-full">
-              Get Started
+            <ButtonLink to={ROUTES.learningEngine} variant="primary" size="md" className="w-full">
+              Start Learning — Free
             </ButtonLink>
           </div>
 
           <div className="mt-3 text-center">
-            <Link
-              to={ROUTES.learnerDashboard}
-              className="text-xs font-medium text-[#0F766E] hover:underline"
-            >
-              Open Learner Workspace →
-            </Link>
+            <p className="text-[11px] text-[#64748B]">
+              No account required · Progress saves locally in this browser
+            </p>
           </div>
         </div>
       )}

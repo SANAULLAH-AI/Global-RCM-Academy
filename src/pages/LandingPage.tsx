@@ -10,6 +10,10 @@ import { MetaRow } from '../components/ui/MetaText';
 import { PageContainer, SectionHeader } from '../components/ui/PageContainer';
 import { COURSES, HERO_IMAGE_URL, LEARNING_PATHS } from '../data/courses';
 import { DEPARTMENTS, DOMAINS, getDomainsByDepartment } from '../data/domains';
+import { GLOSSARY_RECORDS } from '../data/glossary';
+import { LEARNING_ENGINE_LESSONS } from '../data/lessons';
+import { MASTER_DOMAINS } from '../data/taxonomy';
+import { TRAINING_SIMULATIONS } from '../data/trainingLab';
 import { buildExploreDomainPath, ROUTES } from '../routes/routes';
 import { searchPlatform } from '../utils/search';
 
@@ -75,15 +79,15 @@ export function LandingPage() {
           <div className="grid gap-10 lg:grid-cols-12 lg:items-stretch">
             <div className="lg:col-span-6 flex flex-col justify-center">
               <p className="text-xs font-semibold tracking-wide text-[#0F766E] mb-3">
-                Global Healthcare Revenue Cycle Education
+                100% Free &amp; Open Access · No Account Required · Progress Saved Locally
               </p>
               <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight text-[#0B1F3A] leading-[1.1]">
                 Build lasting mastery in Medical Billing &amp; RCM
               </h1>
               <p className="mt-5 max-w-xl text-base sm:text-lg text-[#475569] leading-relaxed">
                 A structured, citation-backed learning platform for Medical Billing, Medical Coding,
-                Healthcare Administration, and Revenue Cycle Management—from first principles to
-                executive operations worldwide.
+                Healthcare Administration, and Revenue Cycle Management—open to every visitor with
+                zero registration required.
               </p>
 
               {/* Inline Working Hero Search */}
@@ -122,15 +126,21 @@ export function LandingPage() {
                 )}
               </form>
 
-              <div className="mt-6 flex flex-wrap items-center gap-4">
-                <ButtonLink to={ROUTES.explore} variant="teal" size="md">
-                  <span>Explore Learning</span>
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <ButtonLink to={ROUTES.learningEngine} variant="teal" size="md">
+                  <span>Start Learning — Free</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </ButtonLink>
-                <ButtonLink to={ROUTES.dashboard} variant="outline" size="md">
-                  Open Learner Dashboard
+                <ButtonLink to={ROUTES.explore} variant="outline" size="md">
+                  Explore Courses
+                </ButtonLink>
+                <ButtonLink to={ROUTES.curriculum} variant="outline" size="md">
+                  Browse Curriculum
                 </ButtonLink>
               </div>
+              <p className="mt-3 text-xs text-[#64748B]">
+                No signup, login, or email verification needed. Progress saves locally in this browser and does not automatically sync across devices.
+              </p>
             </div>
 
             <div className="lg:col-span-6">
@@ -156,25 +166,27 @@ export function LandingPage() {
           <div className="mt-12 grid grid-cols-2 lg:grid-cols-4 gap-6 border-t border-[#E2E8F0] pt-8">
             <div>
               <p className="font-display text-2xl sm:text-3xl font-bold text-[#0B1F3A] tabular-nums">
-                {DOMAINS.length}
+                {MASTER_DOMAINS.length}
               </p>
-              <p className="mt-1 text-xs sm:text-sm text-[#64748B]">Structured curriculum domains</p>
+              <p className="mt-1 text-xs sm:text-sm text-[#64748B]">Taxonomy curriculum domains</p>
             </div>
             <div>
               <p className="font-display text-2xl sm:text-3xl font-bold text-[#0B1F3A] tabular-nums">
-                {DEPARTMENTS.length}
+                {LEARNING_ENGINE_LESSONS.filter((l) => l.governance.contentStatus === 'published').length}
               </p>
-              <p className="mt-1 text-xs sm:text-sm text-[#64748B]">Core academic departments</p>
-            </div>
-            <div>
-              <p className="font-display text-2xl sm:text-3xl font-bold text-[#0B1F3A] tabular-nums">5</p>
-              <p className="mt-1 text-xs sm:text-sm text-[#64748B]">Proficiency levels planned</p>
+              <p className="mt-1 text-xs sm:text-sm text-[#64748B]">Published free lessons</p>
             </div>
             <div>
               <p className="font-display text-2xl sm:text-3xl font-bold text-[#0B1F3A] tabular-nums">
-                {COURSES.length}
+                {GLOSSARY_RECORDS.filter((g) => g.contentStatus === 'published' || g.contentStatus === 'verified').length}
               </p>
-              <p className="mt-1 text-xs sm:text-sm text-[#64748B]">Starter sample courses</p>
+              <p className="mt-1 text-xs sm:text-sm text-[#64748B]">Glossary definitions &amp; codes</p>
+            </div>
+            <div>
+              <p className="font-display text-2xl sm:text-3xl font-bold text-[#0B1F3A] tabular-nums">
+                {TRAINING_SIMULATIONS.length}
+              </p>
+              <p className="mt-1 text-xs sm:text-sm text-[#64748B]">Interactive training simulations</p>
             </div>
           </div>
         </PageContainer>
@@ -346,20 +358,20 @@ export function LandingPage() {
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
             <div>
               <h2 className="text-2xl font-semibold text-[#0B1F3A]">
-                Start exploring the academy foundation
+                Start learning immediately — no login required
               </h2>
               <p className="mt-1.5 text-sm text-[#475569] max-w-xl">
-                Review sample lessons, search the A–Z Medical Billing Glossary, browse official public
-                references, or inspect the AI Assistant UI prototype.
+                Read published lessons, search the A–Z Medical Billing Glossary, practice in
+                fictional simulations, browse official public references, or ask the AI Tutor.
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <ButtonLink to={ROUTES.glossary} variant="outline">
-                Browse Glossary
+              <ButtonLink to={ROUTES.library} variant="outline">
+                Open Learning Resources
               </ButtonLink>
-              <ButtonLink to={ROUTES.practice} variant="primary">
+              <ButtonLink to={ROUTES.learningEngine} variant="primary">
                 <Compass className="h-4 w-4" aria-hidden="true" />
-                <span>Try Practice Area</span>
+                <span>Start Learning — Free</span>
               </ButtonLink>
             </div>
           </div>

@@ -299,6 +299,20 @@ export interface SkillCategory {
   skills: string[];
 }
 
+export interface LessonVisitRecord {
+  lessonId: string;
+  courseId?: string;
+  title?: string;
+  slug?: string;
+  viewedAt: string;
+}
+
+export interface LessonHistoryEntry {
+  lessonId: string;
+  action: 'viewed' | 'completed' | 'uncompleted';
+  timestamp: string;
+}
+
 export interface UserProgress {
   userId: string;
   enrolledCourseIds: string[];
@@ -314,6 +328,10 @@ export interface UserProgress {
   weeklyGoalMinutes: number;
   weeklyCompletedMinutes: number;
   completedQuizIds: string[];
+  recentlyViewed?: LessonVisitRecord[];
+  sectionProgress?: Record<string, string[]>;
+  activityDates?: string[];
+  lessonHistory?: LessonHistoryEntry[];
   updatedAt: string;
 }
 

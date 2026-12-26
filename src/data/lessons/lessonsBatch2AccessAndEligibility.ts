@@ -829,6 +829,7 @@ export const LESSONS_BATCH2_ACCESS_AND_ELIGIBILITY: UniversalLessonRecord[] = [
     whatComesNext: 'Practice end-to-end inside the new Eligibility Discrepancy & Escalation Training Lab simulation.',
     prerequisites: ['ule-022', 'ule-023'],
     previousLessonId: 'ule-023',
+    nextLessonId: 'ule-025',
     explanations: {
       simple: {
         heading: 'When Two Systems Disagree, Never Pick Your Favorite Answer',

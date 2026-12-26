@@ -128,10 +128,15 @@ export function useLabProgress() {
     });
   }, []);
 
+  const replaceLabStateFromMerge = useCallback((merged: LabProgressState) => {
+    setLabState(merged);
+  }, []);
+
   return {
     labState,
     saveInProgress,
     recordCompletedAttempt,
     clearInProgress,
+    replaceLabStateFromMerge,
   };
 }

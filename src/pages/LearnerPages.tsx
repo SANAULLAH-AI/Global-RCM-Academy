@@ -13,7 +13,9 @@ import { getGlossaryRecordById, GLOSSARY_TERMS } from '../data/glossary';
 import { getEngineLessonById } from '../data/lessons';
 import { SAMPLE_CASE_STUDIES, SAMPLE_QUIZZES } from '../data/practice';
 import { useAccessibility } from '../hooks/useAccessibility';
+import { useAuthRole } from '../hooks/useAuthRole';
 import { useProgress } from '../hooks/useProgress';
+import { deleteLearnerCloudData } from '../lib/learnerSync';
 import { buildGlossaryTermPath, buildLessonPath, ROUTES } from '../routes/routes';
 
 export function MyLearningPage() {
@@ -183,7 +185,7 @@ export function BookmarksPage() {
           ]}
           kicker="Saved Reading"
           title="Bookmarks"
-          description="Quickly revisit saved lessons and glossary entries. Stored locally in this demonstration milestone."
+          description="Quickly revisit saved lessons and glossary entries. Saved locally in this browser — bookmarks do not automatically sync across devices."
           showSearchLink
         />
 
@@ -329,7 +331,7 @@ export function CertificatesPage() {
           ]}
           kicker="Completion Records (Planned)"
           title="Certificates"
-          description="Preview layout for verifiable completion certificates once full courses, assessments, and authenticated learner records are live."
+          description="View educational completion records saved locally in this browser. No account is required to earn or review local records; they do not automatically sync across devices."
         />
 
         <div className="grid gap-6 md:grid-cols-2">
@@ -364,18 +366,46 @@ export function CertificatesPage() {
 export function LearnerSettingsPage() {
   const { settings, toggleLargeText, toggleHighContrast, toggleReduceMotion, resetAccessibility } =
     useAccessibility();
+  const { progress } = useProgress();
+  const { firebaseUser } = useAuthRole();
+  const [privacyMsg, setPrivacyMsg] = useState<string>('');
+
+  const handleExportLocal = () => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      notice: 'Global RCM Academy local learner export (educational only; contains no patient PHI).',
+      progress,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `global-rcm-academy-progress-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setPrivacyMsg('Downloaded local progress export.');
+  };
+
+  const handleDeleteCloud = async () => {
+    try {
+      const removed = await deleteLearnerCloudData();
+      setPrivacyMsg(`Removed ${removed} cloud sync record(s) from your account. Local browser data remains intact.`);
+    } catch (err) {
+      setPrivacyMsg(err instanceof Error ? err.message : 'Unable to delete cloud data.');
+    }
+  };
 
   return (
     <div className="py-8 lg:py-10">
-      <PageContainer width="narrow">
+      <PageContainer width="narrow" className="space-y-6">
         <PageHeader
           breadcrumbs={[
             { label: 'Learner Workspace', to: ROUTES.learnerDashboard },
             { label: 'Settings' },
           ]}
-          kicker="Preferences"
+          kicker="Preferences & Privacy"
           title="Learner Settings"
-          description="Manage reading comfort and accessibility preferences persisted in your browser. Account security and notification settings will activate once Firebase Auth is connected."
+          description="Manage reading comfort, accessibility, local data exports, and optional cloud sync privacy controls."
         />
 
         <Card padding="lg" className="space-y-5">
@@ -414,6 +444,27 @@ export function LearnerSettingsPage() {
               Reset accessibility preferences
             </Button>
           </div>
+        </Card>
+
+        <Card padding="lg" className="space-y-4">
+          <h2 className="text-base font-semibold text-[#0B1F3A]">Privacy &amp; Data Protection</h2>
+          <p className="text-xs text-[#475569] leading-relaxed">
+            Global RCM Academy stores anonymous learner progress locally inside your browser and
+            does not collect unnecessary personal information. Never enter real patient records or
+            Protected Health Information (PHI) in notes or AI Tutor messages. This educational
+            platform is not a HIPAA-certified clinical system.
+          </p>
+          <div className="flex flex-wrap gap-2.5">
+            <Button variant="outline" size="sm" onClick={handleExportLocal}>
+              Export Local Progress JSON
+            </Button>
+            {firebaseUser && (
+              <Button variant="ghost" size="sm" onClick={() => void handleDeleteCloud()}>
+                Delete My Cloud Sync Data
+              </Button>
+            )}
+          </div>
+          {privacyMsg && <p className="text-xs font-medium text-[#0F766E]">{privacyMsg}</p>}
         </Card>
       </PageContainer>
     </div>

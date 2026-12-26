@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Award, CheckCircle2, Search, ShieldCheck, XCircle } from 'lucide-react';
 import { useAssessmentStore } from '../hooks/useAssessmentStore';
 import { CertificateCard } from '../components/assessment/CertificateCard';
+import { fetchPublicCertificate, type PublicCertificateRecord } from '../lib/learnerSync';
+import type { Certificate } from '../types/assessment';
 import { ROUTES } from '../routes/routes';
 
 export function CertificatesHubPage() {
@@ -119,9 +121,13 @@ export function CertificatesHubPage() {
                   </p>
                 </div>
                 {cert ? (
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
-                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                    Earned ({cert.scorePercentage}%)
+                  <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${cert.status === 'revoked' ? 'text-rose-700' : 'text-emerald-700'}`}>
+                    {cert.status === 'revoked' ? (
+                      <XCircle className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    {cert.status === 'revoked' ? 'Revoked' : `Earned (${cert.scorePercentage}%)`}
                   </span>
                 ) : (
                   <Link
@@ -140,13 +146,69 @@ export function CertificatesHubPage() {
   );
 }
 
+function publicRecordToCertificate(pub: PublicCertificateRecord): Certificate {
+  return {
+    certificateId: pub.certificateId,
+    learnerDisplayName: pub.holderDisplayName,
+    assessmentId: pub.assessmentId,
+    title: pub.title,
+    issuedAt: pub.issuedAt,
+    scorePercentage: pub.scorePercentage,
+    gradeLabel: pub.gradeLabel,
+    academyName: 'Global RCM Academy',
+    verificationNote: 'Verified against public educational completion registry (minimal record).',
+    disclaimer: pub.disclaimer,
+    status: pub.status,
+    revokedReason: pub.revokedReason,
+    cloudPublished: true,
+  };
+}
+
 export function CertificateVerifyPage() {
   const { certificateId } = useParams<{ certificateId?: string }>();
   const { verifyCertificateById } = useAssessmentStore();
   const [inputId, setInputId] = useState(certificateId ?? '');
   const [searchedId, setSearchedId] = useState(certificateId ?? '');
+  const [lookupState, setLookupState] = useState<'idle' | 'loading' | 'done'>('idle');
+  const [sourceKind, setSourceKind] = useState<'public-registry' | 'local-browser' | null>(null);
+  const [found, setFound] = useState<Certificate | undefined>(undefined);
 
-  const found = searchedId ? verifyCertificateById(searchedId) : undefined;
+  useEffect(() => {
+    const queryId = searchedId.trim();
+    if (!queryId) {
+      setFound(undefined);
+      setSourceKind(null);
+      setLookupState('idle');
+      return;
+    }
+
+    let cancelled = false;
+    setLookupState('loading');
+
+    void (async () => {
+      try {
+        const pub = await fetchPublicCertificate(queryId);
+        if (!cancelled && pub) {
+          setFound(publicRecordToCertificate(pub));
+          setSourceKind('public-registry');
+          setLookupState('done');
+          return;
+        }
+      } catch {
+        // Gracefully fall back to local workspace verification
+      }
+      if (!cancelled) {
+        const local = verifyCertificateById(queryId);
+        setFound(local);
+        setSourceKind(local ? 'local-browser' : null);
+        setLookupState('done');
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [searchedId, verifyCertificateById]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -157,14 +219,14 @@ export function CertificateVerifyPage() {
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
       <div className="text-center">
         <p className="text-xs font-semibold uppercase tracking-wide text-teal-700">
-          Local Verification Lookup
+          Public Educational Registry &amp; Local Lookup
         </p>
         <h1 className="mt-1 text-3xl font-bold tracking-tight text-navy-900">
           Verify Educational Certificate
         </h1>
         <p className="mt-2 text-sm text-slate-600">
-          Enter a Global RCM Academy certificate ID to verify against records issued in this browser
-          workspace. Cross-device public verification will connect when cloud persistence is enabled.
+          Enter a Global RCM Academy certificate ID to verify minimal completion status (public
+          ID-only lookup; no directory listing or personal account data exposed).
         </p>
       </div>
 
@@ -191,14 +253,28 @@ export function CertificateVerifyPage() {
         </button>
       </form>
 
-      {searchedId && (
+      {lookupState === 'loading' && (
+        <p className="mt-6 text-center text-sm text-slate-500">Checking certificate ID…</p>
+      )}
+
+      {lookupState === 'done' && searchedId && (
         <div className="mt-8">
           {found ? (
             <div className="space-y-4">
-              <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900">
-                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Valid Local Educational Completion Certificate Found</span>
-              </div>
+              {found.status === 'revoked' ? (
+                <div className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-900">
+                  <XCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Certificate Found — Status: REVOKED</span>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    Valid Educational Completion Certificate Found (
+                    {sourceKind === 'public-registry' ? 'Public Verification Registry' : 'Local Browser Record'})
+                  </span>
+                </div>
+              )}
               <CertificateCard certificate={found} showActions={false} />
             </div>
           ) : (
@@ -207,9 +283,9 @@ export function CertificateVerifyPage() {
               <div>
                 <p className="font-semibold">No Matching Certificate Found</p>
                 <p className="mt-1 text-xs">
-                  Check the exact ID string (<span className="font-mono">{searchedId}</span>). Remember
-                  that local-mode certificates are only verifiable inside the browser workspace where
-                  they were issued.
+                  Check the exact ID string (<span className="font-mono">{searchedId}</span>). Anonymous
+                  local-only certificates are verifiable inside the browser workspace where issued;
+                  signed-in certificates publish minimal verification records to the public lookup.
                 </p>
               </div>
             </div>

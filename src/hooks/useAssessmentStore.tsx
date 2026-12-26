@@ -32,6 +32,8 @@ import {
   evaluateAssessmentAttempt,
   shuffleWithSeed,
 } from '../utils/assessmentScoring';
+import { auth } from '../lib/firebase';
+import { publishPublicCertificate } from '../lib/learnerSync';
 
 export const ASSESSMENT_STORAGE_KEY = 'global-rcm-academy-assessments-v1';
 
@@ -136,6 +138,7 @@ interface AssessmentContextValue {
   ) => SubmitOutcome | null;
   discardActiveAttempt: (assessmentId: string) => void;
   verifyCertificateById: (certificateId: string) => Certificate | undefined;
+  replaceAssessmentStateFromMerge: (merged: AssessmentProgressState) => void;
   // Admin actions (kept gated inside AdminShell UI)
   saveCustomQuestion: (question: Question) => void;
   updateQuestionReviewStatus: (questionId: string, status: ReviewStatus, note?: string) => void;
@@ -407,11 +410,20 @@ export function AssessmentProvider({ children }: { children: ReactNode }) {
         expiredAutoSubmit
       );
 
+      const promptSnapshots: Record<string, string> = {};
+      for (const qid of active.questionOrder) {
+        const q = questionsById.get(qid);
+        if (q) promptSnapshots[qid] = q.prompt.slice(0, 240);
+      }
+
       const finalized: AssessmentAttempt = {
         ...active,
         submissionId,
         submittedAt: new Date(nowMs).toISOString(),
         status: 'submitted',
+        assessmentVersion: assessment.lastReviewed || '1.0',
+        passingPercentageSnapshot: assessment.passingPercentage,
+        questionPromptSnapshots: promptSnapshots,
         result,
       };
 
@@ -434,11 +446,31 @@ export function AssessmentProvider({ children }: { children: ReactNode }) {
           scorePercentage: result.percentage,
           gradeLabel: computeGradeLabel(result.percentage),
           academyName: 'Global RCM Academy',
-          verificationNote:
-            'Local educational completion record stored in this browser workspace.',
+          verificationNote: auth.currentUser?.emailVerified
+            ? 'Issued with optional public verification ID lookup enabled.'
+            : 'Local educational completion record stored in this browser workspace.',
           disclaimer:
             'Educational Completion Certificate only. Not an AAPC, AHIMA, university, government, or other accredited professional certification.',
+          status: 'active',
         };
+        if (auth.currentUser?.emailVerified) {
+          const certRef = certificateIssued;
+          void publishPublicCertificate(certRef)
+            .then((published) => {
+              if (!published) return;
+              setState((prev) => ({
+                ...prev,
+                certificates: prev.certificates.map((c) =>
+                  c.certificateId === certRef.certificateId
+                    ? { ...c, cloudPublished: true }
+                    : c
+                ),
+              }));
+            })
+            .catch((err) => {
+              console.warn('[Certificates] Optional public verification sync skipped:', err);
+            });
+        }
       }
 
       setState((prev) => {
@@ -484,6 +516,10 @@ export function AssessmentProvider({ children }: { children: ReactNode }) {
     },
     [state.certificates]
   );
+
+  const replaceAssessmentStateFromMerge = useCallback((merged: AssessmentProgressState) => {
+    setState(merged);
+  }, []);
 
   const saveCustomQuestion = useCallback((question: Question) => {
     setState((prev) => {
@@ -577,6 +613,7 @@ export function AssessmentProvider({ children }: { children: ReactNode }) {
       submitAttempt,
       discardActiveAttempt,
       verifyCertificateById,
+      replaceAssessmentStateFromMerge,
       saveCustomQuestion,
       updateQuestionReviewStatus,
       saveCustomAssessment,
@@ -598,6 +635,7 @@ export function AssessmentProvider({ children }: { children: ReactNode }) {
       submitAttempt,
       discardActiveAttempt,
       verifyCertificateById,
+      replaceAssessmentStateFromMerge,
       saveCustomQuestion,
       updateQuestionReviewStatus,
       saveCustomAssessment,

@@ -25,6 +25,8 @@ import { CertificateCard } from '../components/assessment/CertificateCard';
 import { LEARNING_ENGINE_LESSONS } from '../data/lessons';
 import { GLOSSARY_RECORDS } from '../data/glossary';
 import { TRAINING_SIMULATIONS } from '../data/trainingLab';
+import { useCmsStore } from '../hooks/useCmsStore';
+import { isRecordPubliclyVisible } from '../utils/cmsWorkflow';
 import { ROUTES } from '../routes/routes';
 
 function formatTimer(seconds: number): string {
@@ -57,7 +59,11 @@ export function AssessmentRunnerPage() {
     discardActiveAttempt,
   } = useAssessmentStore();
 
+  const { state: cmsState } = useCmsStore();
   const assessment = assessments.find((a) => a.slug === assessmentSlug);
+  const isPublishedPublic = assessment
+    ? assessment.status === 'published' && isRecordPubliclyVisible(assessment.id, cmsState.records)
+    : false;
   const activeAttempt = assessment ? state.activeAttempts[assessment.id] : undefined;
 
   const [lastOutcome, setLastOutcome] = useState<SubmitOutcome | null>(null);
@@ -107,12 +113,16 @@ export function AssessmentRunnerPage() {
     return qid ? questionsById.get(qid) : undefined;
   }, [activeAttempt, questionsById]);
 
-  if (!assessment) {
+  if (!assessment || !isPublishedPublic) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-center sm:px-6">
-        <h1 className="text-2xl font-bold text-navy-900">Assessment Not Found</h1>
+        <h1 className="text-2xl font-bold text-navy-900">
+          {assessment ? 'Assessment Not Currently Published' : 'Assessment Not Found'}
+        </h1>
         <p className="mt-2 text-sm text-slate-600">
-          The requested assessment could not be located.
+          {assessment
+            ? 'This assessment is not currently available for public viewing while editorial review or maintenance is in progress.'
+            : 'The requested assessment could not be located.'}
         </p>
         <Link
           to={hubPath}

@@ -191,7 +191,7 @@ export function LearnerLayout({ children, onOpenSearch }: LearnerLayoutProps) {
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
             <span className="text-sm font-semibold text-[#0B1F3A] truncate">Learner Workspace</span>
-            <span className="hidden sm:inline text-xs text-[#64748B] truncate">· Demonstration Mode</span>
+            <span className="hidden sm:inline text-xs text-[#64748B] truncate">· Open Access (Saved Locally)</span>
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">

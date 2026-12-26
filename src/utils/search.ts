@@ -86,6 +86,7 @@ function buildSearchIndex(): IndexedEntry[] {
   }
 
   for (const ule of LEARNING_ENGINE_LESSONS) {
+    if (ule.governance.contentStatus !== 'published') continue;
     results.push({
       id: `ule-${ule.lessonId}`,
       type: 'lesson',
@@ -93,7 +94,7 @@ function buildSearchIndex(): IndexedEntry[] {
       subtitle: ule.oneLineDefinition,
       meta: `${ule.estimatedDurationMinutes} min · ${ule.difficulty} · Learning Engine`,
       to: `/lessons/${ule.slug}`,
-      synonyms: ule.terminologyHighlights.map((t) => t.abbr),
+      synonyms: ule.terminologyHighlights.map((t) => t.abbr).filter((a): a is string => Boolean(a)),
       keywords: [
         ule.lessonType,
         ule.taxonomy.domainTitle,
@@ -391,7 +392,7 @@ export function searchPlatformEnriched(
     .map((item): EnrichedSearchResult | null => {
       const titleLower = item.title.toLowerCase();
       const acronymLower = (item.acronym ?? '').toLowerCase();
-      const synonymList = (item.synonyms ?? []).map((s) => s.toLowerCase());
+      const synonymList = (item.synonyms ?? []).filter((s): s is string => typeof s === 'string').map((s) => s.toLowerCase());
       const synonymJoined = synonymList.join(' ');
       const subtitleLower = item.subtitle.toLowerCase();
       const metaLower = item.meta.toLowerCase();

@@ -4,6 +4,7 @@ import {
   Bookmark,
   CheckCircle2,
   ChevronDown,
+  MessageSquare,
   Printer,
   Trash2,
 } from 'lucide-react';
@@ -33,6 +34,7 @@ import { PageContainer } from '../components/ui/PageContainer';
 import { EmptyState } from '../components/ui/States';
 import { getGlossaryRecordById } from '../data/glossary';
 import { getEngineLessonById, getEngineLessonBySlug } from '../data/lessons';
+import { useCmsStore } from '../hooks/useCmsStore';
 import { useProgress } from '../hooks/useProgress';
 import { buildGlossaryTermPath, ROUTES } from '../routes/routes';
 import {
@@ -42,6 +44,7 @@ import {
   type LessonContentBlock,
   type UniversalLessonRecord,
 } from '../types/lessonEngine';
+import { isRecordPubliclyVisible } from '../utils/cmsWorkflow';
 
 type TextScale = 'normal' | 'large' | 'xlarge';
 
@@ -209,7 +212,7 @@ function renderContentBlock(block: LessonContentBlock, lesson: UniversalLessonRe
 export function UniversalLessonPage() {
   const { lessonSlug } = useParams();
   const lesson = lessonSlug ? getEngineLessonBySlug(lessonSlug) : undefined;
-  const { progress, toggleLessonComplete, toggleBookmark, addNote, deleteNote, markQuizCompleted } =
+  const { progress, toggleLessonComplete, toggleBookmark, addNote, deleteNote, markQuizCompleted, markEngineLessonVisited, markSectionVisited } =
     useProgress();
 
   const [level, setLevel] = useState<ExplanationLevel>('beginner');
@@ -218,6 +221,13 @@ export function UniversalLessonPage() {
   const [mobileTocOpen, setMobileTocOpen] = useState(false);
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [noteText, setNoteText] = useState('');
+
+  useEffect(() => {
+    if (lesson && lesson.governance.contentStatus === 'published') {
+      markEngineLessonVisited(lesson.lessonId, lesson.slug, lesson.title);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lesson?.lessonId]);
 
   useEffect(() => {
     const onScroll = () => {
@@ -240,15 +250,25 @@ export function UniversalLessonPage() {
     [progress.notes, currentPath]
   );
 
-  if (!lesson) {
+  const { state: cmsState } = useCmsStore();
+  const isPublishedPublic = lesson
+    ? lesson.governance.contentStatus === 'published' &&
+      isRecordPubliclyVisible(lesson.lessonId, cmsState.records)
+    : false;
+
+  if (!lesson || !isPublishedPublic) {
     return (
       <PageContainer className="py-16">
         <EmptyState
-          title="Lesson not found"
-          description="This lesson may not be authored yet or the URL may have changed. Return to the Learning Engine library."
+          title={lesson ? 'Lesson not currently published' : 'Lesson not found'}
+          description={
+            lesson
+              ? 'This lesson is not currently available for public viewing while editorial review or maintenance is in progress.'
+              : 'This lesson may not be authored yet or the URL may have changed. Return to the Learning Engine library.'
+          }
           action={
             <ButtonLink to="/lessons" variant="primary" size="sm">
-              Browse Learning Engine
+              Browse Published Lessons
             </ButtonLink>
           }
         />
@@ -348,6 +368,14 @@ export function UniversalLessonPage() {
               <Printer className="h-4 w-4" aria-hidden="true" />
               <span>Print</span>
             </Button>
+            <ButtonLink
+              to={`${ROUTES.learnerAiTutor}?topic=${encodeURIComponent(lesson.title)}&mode=explain-concept`}
+              variant="outline"
+              size="sm"
+            >
+              <MessageSquare className="h-4 w-4 text-[#0F766E]" aria-hidden="true" />
+              <span>Ask AI Tutor</span>
+            </ButtonLink>
           </div>
         </header>
 
@@ -464,6 +492,7 @@ export function UniversalLessonPage() {
                   <a
                     key={item.id}
                     href={`#${item.id}`}
+                    onClick={() => markSectionVisited(lesson.lessonId, item.id)}
                     className="block py-1 text-xs font-medium text-[#475569] hover:text-[#0F766E] transition-colors"
                   >
                     {item.label}

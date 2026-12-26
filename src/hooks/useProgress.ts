@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { computeStreakFromDates } from '../lib/learnerSync';
 import type { UserProgress } from '../types/models';
 
 const STORAGE_KEY = 'global-rcm-academy-progress-v1';
@@ -22,18 +23,38 @@ const DEFAULT_PROGRESS: UserProgress = {
     lessonId: 'lesson-rcm-102',
     timestamp: '2026-12-22T12:00:00.000Z',
   },
-  studyStreakDays: 3,
+  studyStreakDays: 0,
   weeklyGoalMinutes: 60,
   weeklyCompletedMinutes: 25,
   completedQuizIds: [],
+  recentlyViewed: [],
+  sectionProgress: {},
+  activityDates: [],
+  lessonHistory: [],
   updatedAt: '2026-12-22T12:00:00.000Z',
 };
+
+function todayDateKey(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function appendActivityDate(existing: string[] = []): string[] {
+  const key = todayDateKey();
+  return existing.includes(key) ? existing : [...existing, key].slice(-365);
+}
 
 function readInitialProgress(): UserProgress {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_PROGRESS;
     const parsed = JSON.parse(raw) as Partial<UserProgress>;
+    const activityDates = Array.isArray(parsed.activityDates) ? parsed.activityDates : [];
+    const streak =
+      activityDates.length > 0
+        ? computeStreakFromDates(activityDates)
+        : typeof parsed.studyStreakDays === 'number'
+          ? parsed.studyStreakDays
+          : 0;
     return {
       ...DEFAULT_PROGRESS,
       ...parsed,
@@ -50,6 +71,14 @@ function readInitialProgress(): UserProgress {
       completedQuizIds: Array.isArray(parsed.completedQuizIds)
         ? parsed.completedQuizIds
         : DEFAULT_PROGRESS.completedQuizIds,
+      recentlyViewed: Array.isArray(parsed.recentlyViewed) ? parsed.recentlyViewed : [],
+      sectionProgress:
+        parsed.sectionProgress && typeof parsed.sectionProgress === 'object'
+          ? parsed.sectionProgress
+          : {},
+      activityDates,
+      lessonHistory: Array.isArray(parsed.lessonHistory) ? parsed.lessonHistory : [],
+      studyStreakDays: streak,
     };
   } catch {
     return DEFAULT_PROGRESS;
@@ -79,16 +108,29 @@ export function useProgress() {
 
   const toggleLessonComplete = useCallback((lessonId: string, durationMinutes = 8) => {
     setProgress((prev) => {
+      const nowIso = new Date().toISOString();
       const exists = prev.completedLessonIds.includes(lessonId);
       const completedLessonIds = exists
         ? prev.completedLessonIds.filter((id) => id !== lessonId)
         : [...prev.completedLessonIds, lessonId];
       const delta = exists ? -durationMinutes : durationMinutes;
+      const activityDates = appendActivityDate(prev.activityDates);
+      const lessonHistory = [
+        {
+          lessonId,
+          action: exists ? ('uncompleted' as const) : ('completed' as const),
+          timestamp: nowIso,
+        },
+        ...(prev.lessonHistory ?? []),
+      ].slice(0, 100);
       return {
         ...prev,
         completedLessonIds,
         weeklyCompletedMinutes: Math.max(0, prev.weeklyCompletedMinutes + delta),
-        updatedAt: new Date().toISOString(),
+        activityDates,
+        studyStreakDays: computeStreakFromDates(activityDates),
+        lessonHistory,
+        updatedAt: nowIso,
       };
     });
   }, []);
@@ -140,10 +182,54 @@ export function useProgress() {
       ) {
         return prev;
       }
+      const nowIso = new Date().toISOString();
+      const activityDates = appendActivityDate(prev.activityDates);
       return {
         ...prev,
         enrolledCourseIds,
-        lastAccessed: { courseId, lessonId, timestamp: new Date().toISOString() },
+        lastAccessed: { courseId, lessonId, timestamp: nowIso },
+        activityDates,
+        studyStreakDays: computeStreakFromDates(activityDates),
+        updatedAt: nowIso,
+      };
+    });
+  }, []);
+
+  const markEngineLessonVisited = useCallback(
+    (lessonId: string, slug: string, title: string) => {
+      setProgress((prev) => {
+        const nowIso = new Date().toISOString();
+        const existingRecent = prev.recentlyViewed ?? [];
+        const filtered = existingRecent.filter((v) => v.lessonId !== lessonId);
+        const recentlyViewed = [{ lessonId, slug, title, viewedAt: nowIso }, ...filtered].slice(0, 30);
+        const activityDates = appendActivityDate(prev.activityDates);
+        const lessonHistory = [
+          { lessonId, action: 'viewed' as const, timestamp: nowIso },
+          ...(prev.lessonHistory ?? []),
+        ].slice(0, 100);
+        return {
+          ...prev,
+          recentlyViewed,
+          activityDates,
+          studyStreakDays: computeStreakFromDates(activityDates),
+          lessonHistory,
+          updatedAt: nowIso,
+        };
+      });
+    },
+    []
+  );
+
+  const markSectionVisited = useCallback((lessonId: string, sectionId: string) => {
+    setProgress((prev) => {
+      const existing = prev.sectionProgress?.[lessonId] ?? [];
+      if (existing.includes(sectionId)) return prev;
+      return {
+        ...prev,
+        sectionProgress: {
+          ...(prev.sectionProgress ?? {}),
+          [lessonId]: [...existing, sectionId].slice(0, 50),
+        },
         updatedAt: new Date().toISOString(),
       };
     });
@@ -152,13 +238,21 @@ export function useProgress() {
   const markQuizCompleted = useCallback((quizId: string) => {
     setProgress((prev) => {
       if (prev.completedQuizIds.includes(quizId)) return prev;
+      const nowIso = new Date().toISOString();
+      const activityDates = appendActivityDate(prev.activityDates);
       return {
         ...prev,
         completedQuizIds: [...prev.completedQuizIds, quizId],
         weeklyCompletedMinutes: prev.weeklyCompletedMinutes + 5,
-        updatedAt: new Date().toISOString(),
+        activityDates,
+        studyStreakDays: computeStreakFromDates(activityDates),
+        updatedAt: nowIso,
       };
     });
+  }, []);
+
+  const replaceProgressFromMerge = useCallback((merged: UserProgress) => {
+    setProgress(merged);
   }, []);
 
   return {
@@ -169,6 +263,9 @@ export function useProgress() {
     addNote,
     deleteNote,
     markLessonAccessed,
+    markEngineLessonVisited,
+    markSectionVisited,
     markQuizCompleted,
+    replaceProgressFromMerge,
   };
 }

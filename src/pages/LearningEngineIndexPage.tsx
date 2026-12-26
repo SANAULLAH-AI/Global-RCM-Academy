@@ -7,26 +7,37 @@ import { PageContainer } from '../components/ui/PageContainer';
 import { PageHeader } from '../components/ui/PageHeader';
 import { EmptyState } from '../components/ui/States';
 import { LEARNING_ENGINE_LESSONS, validateAllEngineLessons } from '../data/lessons';
+import { useCmsStore } from '../hooks/useCmsStore';
 import { useProgress } from '../hooks/useProgress';
 import { ROUTES } from '../routes/routes';
 import { LESSON_TYPE_LABELS, type LessonDifficulty, type LessonType } from '../types/lessonEngine';
+import { isRecordPubliclyVisible } from '../utils/cmsWorkflow';
 
 export function LearningEngineIndexPage() {
   const { progress } = useProgress();
+  const { state: cmsState } = useCmsStore();
   const [typeFilter, setTypeFilter] = useState<LessonType | 'all'>('all');
   const [difficultyFilter, setDifficultyFilter] = useState<LessonDifficulty | 'all'>('all');
 
   const validation = useMemo(() => validateAllEngineLessons(), []);
 
+  const publicLessons = useMemo(() => {
+    return LEARNING_ENGINE_LESSONS.filter(
+      (lesson) =>
+        lesson.governance.contentStatus === 'published' &&
+        isRecordPubliclyVisible(lesson.lessonId, cmsState.records)
+    );
+  }, [cmsState.records]);
+
   const filtered = useMemo(() => {
-    return LEARNING_ENGINE_LESSONS.filter((lesson) => {
+    return publicLessons.filter((lesson) => {
       if (typeFilter !== 'all' && lesson.lessonType !== typeFilter) return false;
       if (difficultyFilter !== 'all' && lesson.difficulty !== difficultyFilter) return false;
       return true;
     });
-  }, [typeFilter, difficultyFilter]);
+  }, [publicLessons, typeFilter, difficultyFilter]);
 
-  const completedCount = LEARNING_ENGINE_LESSONS.filter((l) =>
+  const completedCount = publicLessons.filter((l) =>
     progress.completedLessonIds.includes(l.lessonId)
   ).length;
 
@@ -48,12 +59,11 @@ export function LearningEngineIndexPage() {
         <Card tone="subtle" padding="sm" className="mb-8">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-xs text-[#334155]">
             <p>
-              <strong className="text-[#0B1F3A]">Milestone scope:</strong> {validation.totalLessons} populated
-              sample lessons are currently authored below. Remaining domains in the 37-domain Master Taxonomy
-              will be added department by department in upcoming verified phases.
+              <strong className="text-[#0B1F3A]">Open-access library:</strong> {publicLessons.length} published
+              lessons are available immediately without login. Draft, review, rejected, and archived items are hidden from public view.
             </p>
             <p className="font-mono text-[#0F766E] whitespace-nowrap shrink-0 tabular-nums">
-              {completedCount}/{validation.totalLessons} completed locally
+              {completedCount}/{publicLessons.length} completed locally
             </p>
           </div>
         </Card>
@@ -61,9 +71,9 @@ export function LearningEngineIndexPage() {
         {/* Live Metrics Bar */}
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 mb-8">
           <Card padding="sm">
-            <p className="text-xs text-[#64748B]">Populated Sample Lessons</p>
+            <p className="text-xs text-[#64748B]">Published Lessons</p>
             <p className="mt-1 font-display text-2xl font-bold text-[#0B1F3A] tabular-nums">
-              {validation.totalLessons}
+              {publicLessons.length}
             </p>
           </Card>
           <Card padding="sm">

@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
 import { PageContainer } from '../components/ui/PageContainer';
 import { PageHeader } from '../components/ui/PageHeader';
+import { INITIAL_ASSESSMENTS, INITIAL_QUESTIONS } from '../data/assessments';
 import { USER_JOURNEYS } from '../data/hierarchy';
+import { TRAINING_SIMULATIONS } from '../data/trainingLab';
 import { buildLegalPath, ROUTES } from '../routes/routes';
 
 const SITEMAP_GROUPS = [
@@ -19,8 +21,8 @@ const SITEMAP_GROUPS = [
       { label: 'Medical Glossary', to: ROUTES.glossary },
       { label: 'Knowledge Library', to: ROUTES.library },
       { label: 'Practice Lab', to: ROUTES.practice },
-      { label: 'Practical Training Lab (8 Sims)', to: ROUTES.trainingLab },
-      { label: 'Assessment Engine (5 Assessments / 75 Qs)', to: ROUTES.assessments },
+      { label: `Practical Training Lab (${TRAINING_SIMULATIONS.length} Sims)`, to: ROUTES.trainingLab },
+      { label: `Assessment Engine (${INITIAL_ASSESSMENTS.length} Assessments / ${INITIAL_QUESTIONS.length} Qs)`, to: ROUTES.assessments },
       { label: 'Verify Educational Certificate', to: ROUTES.certificateVerify },
       { label: 'Career Center', to: ROUTES.careers },
       { label: 'Global Search', to: ROUTES.search },
@@ -28,8 +30,8 @@ const SITEMAP_GROUPS = [
       { label: 'Help Center', to: ROUTES.help },
       { label: 'FAQ', to: ROUTES.faq },
       { label: 'Contact', to: ROUTES.contact },
-      { label: 'Login', to: ROUTES.login },
-      { label: 'Get Started', to: ROUTES.getStarted },
+      { label: 'Login (Optional Preview)', to: ROUTES.login },
+      { label: 'Get Started (Optional Preview)', to: ROUTES.getStarted },
     ],
   },
   {
@@ -42,12 +44,12 @@ const SITEMAP_GROUPS = [
       { label: 'Glossary', to: ROUTES.learnerGlossary },
       { label: 'Knowledge Library', to: ROUTES.learnerLibrary },
       { label: 'Practice Lab', to: ROUTES.learnerPractice },
-      { label: 'Training Lab (8 Sims)', to: ROUTES.learnerTrainingLab },
+      { label: `Training Lab (${TRAINING_SIMULATIONS.length} Sims)`, to: ROUTES.learnerTrainingLab },
       { label: 'Assessments', to: ROUTES.learnerAssessments },
       { label: 'Bookmarks', to: ROUTES.learnerBookmarks },
       { label: 'Notes', to: ROUTES.learnerNotes },
       { label: 'Certificates', to: ROUTES.learnerCertificates },
-      { label: 'AI Tutor (Prototype)', to: ROUTES.learnerAiTutor },
+      { label: 'AI Tutor (Open Access)', to: ROUTES.learnerAiTutor },
       { label: 'Career Center', to: ROUTES.learnerCareers },
       { label: 'Settings', to: ROUTES.learnerSettings },
     ],

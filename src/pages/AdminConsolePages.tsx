@@ -13,10 +13,10 @@ import { COURSES, LEARNING_PATHS, LESSONS } from '../data/courses';
 import { DEPARTMENTS, DOMAINS } from '../data/domains';
 import { GLOSSARY_TERMS } from '../data/glossary';
 import { LIBRARY_RESOURCES } from '../data/library';
-import { SAMPLE_QUIZZES } from '../data/practice';
-import { QUESTION_CATEGORIES } from '../data/assessments';
 import { useAssessmentStore } from '../hooks/useAssessmentStore';
 import { QuestionEditorForm } from '../components/assessment/QuestionEditorForm';
+import { QuestionSmeReviewPanel } from '../components/assessment/QuestionSmeReviewPanel';
+import { StaffAccessPanel } from '../components/admin/StaffAccessPanel';
 import { CareerAdminSection } from '../components/career/CareerAdminSection';
 import { TutorAdminSection } from '../components/tutor/TutorAdminSection';
 import { CmsDashboardView } from '../components/cms/CmsDashboardView';
@@ -25,7 +25,7 @@ import { SourceRegistryView } from '../components/cms/SourceRegistryView';
 import { CmsReviewsView } from '../components/cms/CmsReviewsView';
 import { CmsValidationView } from '../components/cms/CmsValidationView';
 import { CmsPermissionsBar } from '../components/cms/CmsPermissionsBar';
-import { ASSESSMENT_FORMAT_LABELS, QUESTION_TYPE_LABELS, type ReviewStatus } from '../types/assessment';
+import { ASSESSMENT_FORMAT_LABELS } from '../types/assessment';
 import { ROUTES } from '../routes/routes';
 
 export type AdminSection =
@@ -103,10 +103,6 @@ export function AdminSectionPage({ section }: { section: AdminSection }) {
     c.modules.map((m) => ({ ...m, courseTitle: c.title, jurisdiction: c.jurisdiction }))
   );
 
-  const questionsList = SAMPLE_QUIZZES.flatMap((quiz) =>
-    quiz.questions.map((item) => ({ ...item, quizTitle: quiz.title }))
-  );
-
   const triggerPlaceholder = () => {
     setNotice(
       `Creating or modifying "${meta.title}" records is disabled in this read-only milestone preview. Connect Firestore + Express APIs in a future phase.`
@@ -160,7 +156,7 @@ export function AdminSectionPage({ section }: { section: AdminSection }) {
 
         {section === 'content' && <CmsContentManager />}
 
-        {['courses', 'learning-paths', 'departments', 'modules', 'lessons', 'glossary', 'resources', 'assessments', 'question-bank'].includes(section) && (
+        {['courses', 'learning-paths', 'departments', 'modules', 'lessons', 'glossary', 'resources', 'assessments'].includes(section) && (
           <div className="mb-5 max-w-md">
             <SearchInput value={query} onChange={setQuery} placeholder={`Filter ${meta.title.toLowerCase()}...`} />
           </div>
@@ -405,61 +401,11 @@ export function AdminSectionPage({ section }: { section: AdminSection }) {
               />
             )}
 
-            <p className="text-xs text-[#64748B]">
-              Total bank size: <strong>{questions.length}</strong> questions across {QUESTION_CATEGORIES.length} categories (legacy starter items: {questionsList.length}).
-            </p>
-
-            <DataTable
-              rows={questions.filter(
-                (item) =>
-                  !q ||
-                  item.prompt.toLowerCase().includes(q) ||
-                  item.id.toLowerCase().includes(q) ||
-                  item.topic.toLowerCase().includes(q)
-              )}
-              rowKey={(r) => r.id}
-              columns={[
-                {
-                  key: 'prompt',
-                  header: 'Question',
-                  render: (r) => (
-                    <div className="max-w-lg">
-                      <span className="font-mono text-[11px] text-[#64748B]">{r.id}</span>
-                      <p className="font-medium text-[#0B1F3A]">{r.prompt}</p>
-                    </div>
-                  ),
-                },
-                {
-                  key: 'cat',
-                  header: 'Category',
-                  render: (r) => categoriesById.get(r.categoryId)?.name ?? r.categoryId,
-                },
-                {
-                  key: 'type',
-                  header: 'Type',
-                  render: (r) => <span className="text-xs">{QUESTION_TYPE_LABELS[r.type]}</span>,
-                },
-                { key: 'diff', header: 'Level', render: (r) => r.difficulty },
-                {
-                  key: 'review',
-                  header: 'Review Status',
-                  render: (r) => (
-                    <select
-                      aria-label={`Review status for ${r.id}`}
-                      value={r.reviewStatus}
-                      onChange={(e) =>
-                        updateQuestionReviewStatus(r.id, e.target.value as ReviewStatus)
-                      }
-                      className="rounded border border-slate-300 bg-white px-2 py-1 text-xs"
-                    >
-                      <option value="draft">draft</option>
-                      <option value="in-review">in-review</option>
-                      <option value="verified">verified</option>
-                      <option value="published">published</option>
-                    </select>
-                  ),
-                },
-              ]}
+            <QuestionSmeReviewPanel
+              questions={questions}
+              assessments={assessments}
+              categoriesById={categoriesById}
+              onUpdateStatus={updateQuestionReviewStatus}
             />
           </div>
         )}
@@ -472,21 +418,7 @@ export function AdminSectionPage({ section }: { section: AdminSection }) {
 
         {section === 'validation' && <CmsValidationView />}
 
-        {section === 'users' && (
-          <DataTable
-            rows={[
-              { id: 'u1', name: 'Demo Learner Profile', role: 'learner', scope: 'Local Browser Session' },
-              { id: 'u2', name: 'Editorial Reviewer (Planned)', role: 'editor', scope: 'Requires Firebase Custom Claims' },
-              { id: 'u3', name: 'Platform Administrator (Planned)', role: 'admin', scope: 'Requires Server-Verified RBAC' },
-            ]}
-            rowKey={(r) => r.id}
-            columns={[
-              { key: 'name', header: 'Account Placeholder', render: (r) => <span className="font-medium text-[#0B1F3A]">{r.name}</span> },
-              { key: 'role', header: 'Role', render: (r) => <span className="font-mono text-xs">{r.role}</span> },
-              { key: 'scope', header: 'Auth Status', render: (r) => r.scope },
-            ]}
-          />
-        )}
+        {section === 'users' && <StaffAccessPanel />}
 
         {section === 'reports' && (
           <div className="grid gap-4 md:grid-cols-2">

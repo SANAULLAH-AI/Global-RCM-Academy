@@ -10,6 +10,7 @@ interface CertificateCardProps {
 
 export function CertificateCard({ certificate, showActions = true }: CertificateCardProps) {
   const issuedDate = certificate.issuedAt.slice(0, 10);
+  const isRevoked = certificate.status === 'revoked';
 
   const handlePrint = () => {
     window.print();
@@ -39,9 +40,14 @@ export function CertificateCard({ certificate, showActions = true }: Certificate
   };
 
   return (
-    <div className="rounded-xl border-2 border-[#0B1F3A] bg-white p-6 sm:p-10 print:border print:shadow-none">
+    <div className={`rounded-xl border-2 bg-white p-6 sm:p-10 print:border print:shadow-none ${isRevoked ? 'border-rose-600' : 'border-[#0B1F3A]'}`}>
       <div className="border border-slate-200 p-6 sm:p-8 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-teal-50 text-teal-800">
+        {isRevoked && (
+          <div className="mb-5 rounded-lg border border-rose-300 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-900">
+            Status: REVOKED{certificate.revokedReason ? ` — ${certificate.revokedReason}` : ''}
+          </div>
+        )}
+        <div className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full ${isRevoked ? 'bg-rose-50 text-rose-700' : 'bg-teal-50 text-teal-800'}`}>
           <Award className="h-6 w-6" aria-hidden="true" />
         </div>
 

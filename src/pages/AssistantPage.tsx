@@ -13,7 +13,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { Breadcrumbs } from '../components/ui/Breadcrumbs';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -29,6 +29,7 @@ import { useProgress } from '../hooks/useProgress';
 import { useTutorStore } from '../hooks/useTutorStore';
 import { ROUTES } from '../routes/routes';
 import { checkPromptSafety } from '../utils/tutorSafety';
+import { buildLearnerIntelligence } from '../utils/learnerIntelligence';
 import type {
   TutorAskResponse,
   TutorExplanationLevel,
@@ -78,6 +79,7 @@ const MODE_OPTIONS: { value: TutorInteractionMode; label: string }[] = [
 
 export function AssistantPage() {
   const { pathname } = useLocation();
+  const [searchParams] = useSearchParams();
   const isLearnerContext = pathname.startsWith('/learner');
 
   const {
@@ -109,6 +111,18 @@ export function AssistantPage() {
   const endRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    const topicParam = searchParams.get('topic')?.trim();
+    const modeParam = searchParams.get('mode')?.trim() as TutorInteractionMode | undefined;
+    if (modeParam && MODE_OPTIONS.some((m) => m.value === modeParam)) {
+      setMode(modeParam);
+    }
+    if (topicParam) {
+      setDraft(`Explain "${topicParam}" based on the Academy lesson, key terms, and practical takeaways.`);
+      setLastTopic(topicParam.slice(0, 60));
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
     fetch('/api/tutor/health')
       .then((res) => (res.ok ? res.json() : null))
       .then((data: TutorHealthResponse | null) => {
@@ -136,10 +150,10 @@ export function AssistantPage() {
         const title = INITIAL_ASSESSMENTS.find((x) => x.id === a.assessmentId)?.title ?? a.assessmentId;
         return `${title}: ${a.result?.percentage ?? 0}% (${a.result?.passed ? 'Passed' : 'Needs Review'})`;
       });
-      const weak = assessmentState.completedAttempts
-        .filter((a) => a.result && !a.result.passed)
-        .map((a) => INITIAL_ASSESSMENTS.find((x) => x.id === a.assessmentId)?.title ?? a.assessmentId);
-      if (weak.length > 0) ctx.weakTopics = Array.from(new Set(weak));
+      const intel = buildLearnerIntelligence(progress, assessmentState, labState);
+      if (intel.weakTopics.length > 0) {
+        ctx.weakTopics = intel.weakTopics.map((w) => `${w.domainTitle}: ${w.topic}`).slice(0, 5);
+      }
     }
     if (p.useTrainingLabScores) {
       ctx.trainingLabSummary = Object.values(labState.simulations)
@@ -331,11 +345,11 @@ export function AssistantPage() {
           </Button>
         </div>
 
-        {/* Privacy & No-PHI Banner */}
+        {/* Privacy, Open Access & Limits Banner */}
         <div className="mt-5 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 flex items-start gap-2.5 text-xs text-[#92400E]">
           <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-[#B45309]" aria-hidden="true" />
           <p className="leading-relaxed">
-            <strong>Educational Use &amp; Privacy Notice:</strong> Do not enter real patient names, DOBs, SSNs, insurance/member IDs, MRNs, claim IDs, or medical records. Explanations are educational only—never official payer policy, medical advice, or compliance rulings. Conversations save locally in your browser (<span className="font-mono">global-rcm-academy-tutor-v1</span>).
+            <strong>Open Access, Limits &amp; Privacy Notice:</strong> No login is required to ask educational questions. Anonymous usage is rate-limited ({health?.rateLimitPerMinute ?? 20} requests/min, max 2,000 characters) and is not unlimited; if live AI is temporarily unavailable, grounded retrieval-only excerpts are returned. Do not enter real patient names, DOBs, SSNs, insurance/member IDs, MRNs, claim IDs, or medical records. Conversations save locally in this browser (<span className="font-mono">global-rcm-academy-tutor-v1</span>) and do not sync across devices.
           </p>
         </div>
 
@@ -729,7 +743,7 @@ export function AssistantPage() {
                 </Button>
               </div>
               <p className="text-[11px] text-[#64748B]">
-                No PHI, patient identifiers, or real claim numbers. Verified Academy sources are prioritized automatically.
+                No PHI, patient identifiers, or real claim numbers. Anonymous limit: {health?.rateLimitPerMinute ?? 20} req/min, max 2,000 chars ({draft.length}/2,000). Verified Academy sources are prioritized automatically.
               </p>
             </form>
           </section>

@@ -1,0 +1,51 @@
+name: CI Validation & Security Checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Typecheck, Validators, Rules Lint & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies (frozen lockfile)
+        run: bun install --frozen-lockfile
+
+      - name: TypeScript check
+        run: bun run lint
+
+      - name: Firestore security rules lint
+        run: npx eslint firestore.rules
+
+      - name: Curriculum & Training Lab structural validators
+        run: |
+          npx tsx -e "
+          import assert from 'node:assert/strict';
+          import { validateAllEngineLessons } from './src/data/lessons/index.ts';
+          import { validateTrainingLab } from './src/data/trainingLab/index.ts';
+          const lv = validateAllEngineLessons();
+          const lab = validateTrainingLab();
+          assert.equal(lv.valid, true, 'Lesson validation failed: ' + JSON.stringify(lv.brokenGlossaryRefs));
+          assert.equal(lab.valid, true, 'Training Lab validation failed: ' + JSON.stringify(lab.errors));
+          console.log('Validators passed:', lv.totalLessons, 'lessons,', lab.valid);
+          "
+
+      - name: Production build
+        run: bun run build
+
+      - name: Dependency audit (read-only)
+        run: bun audit

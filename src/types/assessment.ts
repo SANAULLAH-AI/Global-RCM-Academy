@@ -220,6 +220,10 @@ export interface AssessmentAttempt {
   expiresAt?: string;
   submittedAt?: string;
   status: 'in-progress' | 'submitted';
+  /** Safe versioning snapshots recorded at submit time so later edits never alter historical records. */
+  assessmentVersion?: string;
+  passingPercentageSnapshot?: number;
+  questionPromptSnapshots?: Record<string, string>;
   result?: AssessmentResult;
 }
 
@@ -234,6 +238,10 @@ export interface Certificate {
   academyName: string;
   verificationNote: string;
   disclaimer: string;
+  status?: 'active' | 'revoked';
+  revokedAt?: string;
+  revokedReason?: string;
+  cloudPublished?: boolean;
 }
 
 export interface AssessmentReview {

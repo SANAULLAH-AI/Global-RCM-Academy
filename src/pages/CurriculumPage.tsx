@@ -7,14 +7,17 @@ import { PageContainer } from '../components/ui/PageContainer';
 import { PageHeader } from '../components/ui/PageHeader';
 import { CURRICULUM_STAGES } from '../data/curriculum';
 import { LEARNING_ENGINE_LESSONS } from '../data/lessons';
+import { useCmsStore } from '../hooks/useCmsStore';
 import { useCurriculumStore } from '../hooks/useCurriculumStore';
 import {
   CURRICULUM_STATUS_LABELS,
   type CurriculumStatus,
 } from '../types/curriculum';
+import { isRecordPubliclyVisible } from '../utils/cmsWorkflow';
 
 export function CurriculumPage() {
   const { coverage, totals } = useCurriculumStore();
+  const { state: cmsState } = useCmsStore();
   const [query, setQuery] = useState('');
   const [stageFilter, setStageFilter] = useState('all');
   const [availability, setAvailability] = useState<'all' | 'published-only' | 'planned'>('all');
@@ -121,7 +124,12 @@ export function CurriculumPage() {
                 {items.map((c) => {
                   const liveLessons = c.plan.mappedLessonIds
                     .map((id) => LEARNING_ENGINE_LESSONS.find((l) => l.lessonId === id))
-                    .filter((l): l is NonNullable<typeof l> => Boolean(l));
+                    .filter(
+                      (l): l is NonNullable<typeof l> =>
+                        l !== undefined &&
+                        l.governance.contentStatus === 'published' &&
+                        isRecordPubliclyVisible(l.lessonId, cmsState.records)
+                    );
                   return (
                     <Card key={c.plan.domainId} padding="lg" className="flex flex-col justify-between gap-4">
                       <div className="space-y-3">

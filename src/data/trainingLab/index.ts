@@ -6,6 +6,12 @@ import { SIMULATIONS_BATCH_3 } from './simulationsBatch3';
 import { SIMULATIONS_BATCH_4 } from './simulationsBatch4';
 import { SIMULATIONS_BATCH_5 } from './simulationsBatch5';
 import { SIMULATIONS_BATCH_6 } from './simulationsBatch6';
+import { SIMULATIONS_BATCH_7 } from './simulationsBatch7';
+import { SIMULATIONS_BATCH_8 } from './simulationsBatch8';
+import { SIMULATIONS_BATCH_9 } from './simulationsBatch9';
+import { SIMULATIONS_BATCH_10 } from './simulationsBatch10';
+import { SIMULATIONS_BATCH_11 } from './simulationsBatch11';
+import { SIMULATIONS_BATCH_12_CLAIMS } from './simulationsBatch12Claims';
 import { LEARNING_ENGINE_LESSONS } from '../lessons';
 import { GLOSSARY_RECORDS } from '../glossary';
 import type { LabCategoryDefinition, SimulationScenario } from '../../types/trainingLab';
@@ -20,6 +26,12 @@ export const TRAINING_SIMULATIONS: SimulationScenario[] = [
   ...SIMULATIONS_BATCH_4,
   ...SIMULATIONS_BATCH_5,
   ...SIMULATIONS_BATCH_6,
+  ...SIMULATIONS_BATCH_7,
+  ...SIMULATIONS_BATCH_8,
+  ...SIMULATIONS_BATCH_9,
+  ...SIMULATIONS_BATCH_10,
+  ...SIMULATIONS_BATCH_11,
+  ...SIMULATIONS_BATCH_12_CLAIMS,
 ];
 
 export function getSimulationBySlug(slug: string): SimulationScenario | undefined {

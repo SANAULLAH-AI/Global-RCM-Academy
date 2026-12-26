@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useAccessibility } from '../../hooks/useAccessibility';
+import { TRAINING_SIMULATIONS } from '../../data/trainingLab';
 import { buildLegalPath, ROUTES } from '../../routes/routes';
 
 interface SiteFooterProps {
@@ -52,7 +53,7 @@ export function SiteFooter({ onOpenSearch }: SiteFooterProps) {
               <li><Link to={ROUTES.taxonomy} className="hover:text-[#5EEAD4] transition-colors">Master Taxonomy (37)</Link></li>
               <li><Link to={ROUTES.knowledge} className="hover:text-[#5EEAD4] transition-colors">Knowledge Hierarchy</Link></li>
               <li><Link to={ROUTES.practice} className="hover:text-[#5EEAD4] transition-colors">Practice Lab</Link></li>
-              <li><Link to={ROUTES.trainingLab} className="hover:text-[#5EEAD4] transition-colors">Training Lab (8 Sims)</Link></li>
+              <li><Link to={ROUTES.trainingLab} className="hover:text-[#5EEAD4] transition-colors">Training Lab ({TRAINING_SIMULATIONS.length} Sims)</Link></li>
               <li><Link to={ROUTES.assessments} className="hover:text-[#5EEAD4] transition-colors">Assessments &amp; Bank</Link></li>
               <li><Link to={ROUTES.certificateVerify} className="hover:text-[#5EEAD4] transition-colors">Verify Certificate</Link></li>
             </ul>

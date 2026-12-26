@@ -12,18 +12,31 @@ import { EmptyState } from '../components/ui/States';
 import { ALPHABET, GLOSSARY_RECORDS } from '../data/glossary';
 import { getEngineLessonById } from '../data/lessons';
 import { MASTER_DOMAINS } from '../data/taxonomy';
+import { useCmsStore } from '../hooks/useCmsStore';
 import { useDebounce } from '../hooks/useDebounce';
 import { useProgress } from '../hooks/useProgress';
 import { ROUTES } from '../routes/routes';
 import { GLOSSARY_STATUS_LABELS, type GlossaryRecord } from '../types/glossary';
 import type { DifficultyLevel, JurisdictionScope } from '../types/models';
+import { isRecordPubliclyVisible } from '../utils/cmsWorkflow';
 
 const PAGE_SIZE = 12;
 
 export function GlossaryPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { progress, toggleBookmark } = useProgress();
+  const { state: cmsState } = useCmsStore();
   const requestedTermId = searchParams.get('term');
+
+  const publicTerms = useMemo(
+    () =>
+      GLOSSARY_RECORDS.filter(
+        (term) =>
+          (term.contentStatus === 'published' || term.contentStatus === 'verified') &&
+          isRecordPubliclyVisible(term.id, cmsState.records)
+      ),
+    [cmsState.records]
+  );
 
   const [query, setQuery] = useState('');
   const debouncedQuery = useDebounce(query, 150);
@@ -33,15 +46,15 @@ export function GlossaryPage() {
   const [levelFilter, setLevelFilter] = useState<DifficultyLevel | 'all'>('all');
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string>(
-    requestedTermId ?? GLOSSARY_RECORDS[0]?.id ?? ''
+    requestedTermId ?? publicTerms[0]?.id ?? ''
   );
 
   useEffect(() => {
-    if (requestedTermId && GLOSSARY_RECORDS.some((t) => t.id === requestedTermId)) {
+    if (requestedTermId && publicTerms.some((t) => t.id === requestedTermId)) {
       setSelectedId(requestedTermId);
       setActiveLetter('ALL');
     }
-  }, [requestedTermId]);
+  }, [requestedTermId, publicTerms]);
 
   useEffect(() => {
     setPage(1);
@@ -49,23 +62,23 @@ export function GlossaryPage() {
 
   const availableDomainOptions = useMemo(() => {
     const usedIds = new Set<string>();
-    for (const rec of GLOSSARY_RECORDS) {
+    for (const rec of publicTerms) {
       rec.taxonomyDomainIds.forEach((id) => usedIds.add(id));
     }
     return MASTER_DOMAINS.filter((d) => usedIds.has(d.id)).sort((a, b) => a.number - b.number);
-  }, []);
+  }, [publicTerms]);
 
   const availableLetters = useMemo(() => {
     const map = new Map<string, number>();
-    for (const t of GLOSSARY_RECORDS) {
+    for (const t of publicTerms) {
       map.set(t.letter, (map.get(t.letter) ?? 0) + 1);
     }
     return map;
-  }, []);
+  }, [publicTerms]);
 
   const filteredTerms = useMemo(() => {
     const q = debouncedQuery.trim().toLowerCase();
-    return GLOSSARY_RECORDS.filter((term) => {
+    return publicTerms.filter((term) => {
       if (activeLetter !== 'ALL' && term.letter !== activeLetter) return false;
       if (jurisdiction !== 'All' && term.jurisdiction !== jurisdiction) return false;
       if (domainFilter !== 'all' && !term.taxonomyDomainIds.includes(domainFilter)) return false;
@@ -80,7 +93,7 @@ export function GlossaryPage() {
         term.domain.toLowerCase().includes(q)
       );
     }).sort((a, b) => a.term.localeCompare(b.term));
-  }, [debouncedQuery, activeLetter, jurisdiction, domainFilter, levelFilter]);
+  }, [publicTerms, debouncedQuery, activeLetter, jurisdiction, domainFilter, levelFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filteredTerms.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -93,10 +106,10 @@ export function GlossaryPage() {
     return (
       paginatedTerms.find((t) => t.id === selectedId) ??
       filteredTerms.find((t) => t.id === selectedId) ??
-      GLOSSARY_RECORDS.find((t) => t.id === selectedId) ??
+      publicTerms.find((t) => t.id === selectedId) ??
       filteredTerms[0]
     );
-  }, [paginatedTerms, filteredTerms, selectedId]);
+  }, [paginatedTerms, filteredTerms, publicTerms, selectedId]);
 
   const hasActiveFilters =
     Boolean(query.trim()) ||

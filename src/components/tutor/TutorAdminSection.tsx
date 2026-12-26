@@ -4,6 +4,7 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { ALL_TUTOR_SOURCE_TYPES, TUTOR_SOURCE_LABELS } from '../../utils/tutorRetrieval';
 import { useCmsStore } from '../../hooks/useCmsStore';
+import { authorizedAdminFetch } from '../../lib/firebase';
 import { hasCmsPermission } from '../../types/cms';
 import type {
   AIProviderId,
@@ -30,7 +31,11 @@ export function TutorAdminSection() {
 
   const loadState = async () => {
     try {
-      const resp = await fetch('/api/tutor/admin/state');
+      const resp = await authorizedAdminFetch('/api/tutor/admin/state');
+      if (resp.status === 401 || resp.status === 403) {
+        setNotice('Verified staff account with "settings:manage" permission required to view AI Tutor admin state.');
+        return;
+      }
       if (!resp.ok) throw new Error('Unable to load AI Tutor status.');
       const json = (await resp.json()) as AdminStatePayload;
       setData(json);
@@ -41,7 +46,7 @@ export function TutorAdminSection() {
 
   useEffect(() => {
     void loadState();
-  }, []);
+  }, [cmsState.activeStaffRole]);
 
   if (!data) {
     return (
@@ -63,11 +68,14 @@ export function TutorAdminSection() {
     setSaving(true);
     setNotice(null);
     try {
-      const resp = await fetch('/api/tutor/admin/config', {
+      const resp = await authorizedAdminFetch('/api/tutor/admin/config', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data.config),
       });
+      if (resp.status === 401 || resp.status === 403) {
+        setNotice('Verified staff account with "settings:manage" permission required to update AI Tutor configuration.');
+        return;
+      }
       if (!resp.ok) throw new Error('Save failed');
       await loadState();
       setNotice('AI Tutor configuration updated on the server runtime. No API secrets are exposed here.');

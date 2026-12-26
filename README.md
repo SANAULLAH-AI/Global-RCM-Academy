@@ -1,16 +1,20 @@
 # Global RCM Academy
 
-**Global RCM Academy** is a scalable, responsive educational web application foundation for Medical Billing, Medical Coding, Healthcare Administration, and Revenue Cycle Management (RCM)—serving complete beginners through experienced leaders worldwide.
+**Global RCM Academy** is an open-access, no-login educational platform for Medical Billing, Medical Coding, Healthcare Administration, and Revenue Cycle Management (RCM)—serving beginners through experienced leaders worldwide.
 
-> **Milestones 1 & 2 Scope:** Complete design system, **three-tier navigation architecture** (Public, Learner Workspace, and isolated Staff/Admin Console), **8-level Knowledge Hierarchy**, full sitemap, 7 guided User Journeys, global search page & modal, accessibility controls, and reusable page templates. Backend APIs, live Firebase auth/Firestore, and live AI responses are intentionally deferred to future milestones.
+> **Current Release (Day 9–10):** 37 taxonomy domains · 210 total lessons (183 `published`, 27 `in-review`) · 257 glossary terms · 39 fictional zero-PHI Training Lab simulations across 21 categories (0 empty) · 15 assessments / 251 questions (75 `verified`, 176 `in-review`) · 937 CMS governance records · 36 pending Source Registry entries · grounded Gemini AI Tutor · Firebase Auth & Firestore security rules.
+>
+> **Important Notice:** Educational platform only. Not HIPAA-certified, not externally accredited (AAPC/AHIMA/government/university), and contains no real patient PHI or copied proprietary AMA CPT descriptors.
+>
+> **Documentation:** [ARCHITECTURE.md](ARCHITECTURE.md) · [BACKEND_ARCHITECTURE.md](BACKEND_ARCHITECTURE.md) · [API.md](API.md) · [DEPLOYMENT.md](DEPLOYMENT.md) · [SECURITY.md](SECURITY.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [CHANGELOG.md](CHANGELOG.md) · **License:** Unspecified (all rights reserved until the repository owner selects a license).
 
 ## Tech Stack
 
-- **React 19** + **TypeScript**
-- **Vite 8**
-- **Tailwind CSS v4** (`@tailwindcss/vite`)
-- **React Router (`react-router-dom`)**
-- **Lucide React** icons
+- **React 19** + **TypeScript** + **Vite 8** + **Tailwind CSS v4** (`@tailwindcss/vite`)
+- **Node.js / Express 4** backend (`server.ts`) with `@google/genai` server-side proxy
+- **Firebase Auth & Cloud Firestore** (client SDK + hardened `firestore.rules` + server-side Bearer ID token verification)
+- **React Router 7** (`react-router-dom`) + **Lucide React**
+- **Package Manager:** Bun (`bun.lock`) / Node-compatible scripts
 
 ## Three-Tier Navigation Architecture
 

@@ -1129,6 +1129,7 @@ export const LESSONS_BATCH6_PAYERS_AND_SPECIALTY: UniversalLessonRecord[] = [
     whatComesNext: 'Review all Batch 6 assessments and simulations to reinforce front-end and payer skills.',
     prerequisites: ['ule-086'],
     previousLessonId: 'ule-086',
+    nextLessonId: 'ule-088',
     explanations: {
       simple: {
         heading: 'When More Than One Rulebook Touches the Same Visit',

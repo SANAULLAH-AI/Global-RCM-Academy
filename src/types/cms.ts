@@ -6,7 +6,10 @@
 export type StaffRole =
   | 'super-admin'
   | 'content-admin'
+  | 'editor'
+  | 'reviewer'
   | 'author'
+  | 'auditor'
   | 'editorial-reviewer'
   | 'technical-verifier'
   | 'publisher';
@@ -14,7 +17,10 @@ export type StaffRole =
 export const STAFF_ROLE_LABELS: Record<StaffRole, string> = {
   'super-admin': 'Super Admin',
   'content-admin': 'Content Administrator',
+  editor: 'Editor',
+  reviewer: 'Reviewer',
   author: 'Author',
+  auditor: 'Auditor',
   'editorial-reviewer': 'Editorial Reviewer',
   'technical-verifier': 'Technical Verifier',
   publisher: 'Publisher',
@@ -33,7 +39,9 @@ export type CmsPermission =
   | 'source:manage'
   | 'source:verify'
   | 'ai:sync'
-  | 'settings:manage';
+  | 'settings:manage'
+  | 'audit:read'
+  | 'backup:manage';
 
 export const ROLE_PERMISSIONS: Record<StaffRole, readonly CmsPermission[]> = {
   'super-admin': [
@@ -50,6 +58,8 @@ export const ROLE_PERMISSIONS: Record<StaffRole, readonly CmsPermission[]> = {
     'source:verify',
     'ai:sync',
     'settings:manage',
+    'audit:read',
+    'backup:manage',
   ],
   'content-admin': [
     'content:create',
@@ -62,8 +72,13 @@ export const ROLE_PERMISSIONS: Record<StaffRole, readonly CmsPermission[]> = {
     'source:manage',
     'ai:sync',
     'settings:manage',
+    'audit:read',
+    'backup:manage',
   ],
+  editor: ['content:create', 'content:edit', 'content:submit-review', 'source:manage', 'version:restore'],
+  reviewer: ['content:editorial-review', 'content:technical-verify', 'source:verify'],
   author: ['content:create', 'content:edit', 'content:submit-review', 'source:manage'],
+  auditor: ['audit:read'],
   'editorial-reviewer': ['content:editorial-review', 'source:verify'],
   'technical-verifier': ['content:technical-verify', 'source:verify'],
   publisher: ['content:approve', 'content:publish', 'content:archive', 'version:restore', 'ai:sync'],

@@ -12,12 +12,14 @@ import {
 } from 'lucide-react';
 import { QUESTION_CATEGORIES } from '../data/assessments';
 import { useAssessmentStore } from '../hooks/useAssessmentStore';
+import { useCmsStore } from '../hooks/useCmsStore';
 import {
   ASSESSMENT_FORMAT_LABELS,
   QUESTION_TYPE_LABELS,
   type DifficultyLevel,
   type QuestionType,
 } from '../types/assessment';
+import { isRecordPubliclyVisible } from '../utils/cmsWorkflow';
 import { ROUTES } from '../routes/routes';
 
 type HubTab = 'assessments' | 'question-bank' | 'history';
@@ -35,11 +37,16 @@ export function AssessmentsHubPage() {
   const [qCategory, setQCategory] = useState('all');
   const [qType, setQType] = useState<'all' | QuestionType>('all');
   const [qDifficulty, setQDifficulty] = useState<'all' | DifficultyLevel>('all');
+  const { state: cmsState } = useCmsStore();
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [page, setPage] = useState(1);
 
   const publishedAssessments = useMemo(
-    () => assessments.filter((a) => a.status === 'published'),
-    [assessments]
+    () =>
+      assessments.filter(
+        (a) => a.status === 'published' && isRecordPubliclyVisible(a.id, cmsState.records)
+      ),
+    [assessments, cmsState.records]
   );
 
   const analytics = useMemo(() => {
@@ -102,13 +109,14 @@ export function AssessmentsHubPage() {
       if (qCategory !== 'all' && item.categoryId !== qCategory) return false;
       if (qType !== 'all' && item.type !== qType) return false;
       if (qDifficulty !== 'all' && item.difficulty !== qDifficulty) return false;
+      if (verifiedOnly && item.reviewStatus !== 'verified') return false;
       if (q) {
         const hay = `${item.prompt} ${item.topic} ${item.learningObjective} ${item.explanation}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [questions, qSearch, qCategory, qType, qDifficulty]);
+  }, [questions, qSearch, qCategory, qType, qDifficulty, verifiedOnly]);
 
   const pageSize = 15;
   const totalPages = Math.max(1, Math.ceil(filteredQuestions.length / pageSize));
@@ -375,9 +383,23 @@ export function AssessmentsHubPage() {
             </div>
           </div>
 
-          <p className="text-xs text-slate-500">
-            Showing {pagedQuestions.length} of {filteredQuestions.length} questions (Page {safePage} of {totalPages})
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <p>
+              Showing {pagedQuestions.length} of {filteredQuestions.length} questions (Page {safePage} of {totalPages})
+            </p>
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={verifiedOnly}
+                onChange={(e) => {
+                  setVerifiedOnly(e.target.checked);
+                  setPage(1);
+                }}
+                className="rounded border-slate-300 text-[#0F766E] focus:ring-[#0F766E]"
+              />
+              <span>Show verified questions only</span>
+            </label>
+          </div>
 
           <div className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
             {pagedQuestions.map((item) => (

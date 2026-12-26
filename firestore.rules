@@ -1,0 +1,487 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ── Reusable Hardened Primitives ──
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'sanaullah786shah92@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function hasStaffProfile() {
+      return isVerifiedUser() && exists(/databases/$(database)/documents/staffProfiles/$(request.auth.uid));
+    }
+
+    function staffRole() {
+      return get(/databases/$(database)/documents/staffProfiles/$(request.auth.uid)).data.role;
+    }
+
+    function isActiveStaff() {
+      return isAdmin() || (
+        hasStaffProfile() &&
+        get(/databases/$(database)/documents/staffProfiles/$(request.auth.uid)).data.active == true
+      );
+    }
+
+    function isEditorOrAbove() {
+      return isAdmin() || (
+        isActiveStaff() &&
+        staffRole() in ['super-admin', 'content-admin', 'editor', 'publisher', 'author']
+      );
+    }
+
+    function isPublisherOrAdmin() {
+      return isAdmin() || (
+        isActiveStaff() &&
+        staffRole() in ['super-admin', 'publisher']
+      );
+    }
+
+    function isReviewerOrAbove() {
+      return isAdmin() || (
+        isActiveStaff() &&
+        staffRole() in ['super-admin', 'content-admin', 'reviewer', 'editorial-reviewer', 'technical-verifier', 'publisher']
+      );
+    }
+
+    function isAuditorOrAdmin() {
+      return isAdmin() || (
+        isActiveStaff() &&
+        staffRole() in ['super-admin', 'content-admin', 'auditor']
+      );
+    }
+
+    function isValidStage(stage) {
+      return stage in [
+        'draft',
+        'editorial-review',
+        'technical-verification',
+        'approved',
+        'published',
+        'revision-requested',
+        'rejected',
+        'archived',
+        'scheduled-for-review'
+      ];
+    }
+
+    // ── Entity Validation Blueprints (synchronized with firebase-blueprint.json) ──
+    function isValidStaffProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'active', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role in ['super-admin', 'content-admin', 'editor', 'reviewer', 'author', 'auditor', 'editorial-reviewer', 'technical-verifier', 'publisher']
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminMarker(data) {
+      return data.keys().hasAll(['uid', 'email', 'grantedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'grantedBy', 'createdAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && isValidId(data.grantedBy)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCmsRecord(data) {
+      return data.keys().hasAll([
+          'id', 'slug', 'contentType', 'title', 'summary', 'body', 'jurisdiction',
+          'stage', 'sensitivity', 'version', 'includeInAiTutor', 'authorUid',
+          'authorName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'slug', 'contentType', 'title', 'summary', 'body', 'jurisdiction',
+          'stage', 'sensitivity', 'version', 'includeInAiTutor', 'authorUid',
+          'authorName', 'assignedReviewer', 'nextReviewDate', 'sourceIds',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.slug)
+        && data.contentType is string && data.contentType.size() >= 1 && data.contentType.size() <= 64
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 240
+        && data.summary is string && data.summary.size() <= 2000
+        && data.body is string && data.body.size() <= 12000
+        && data.jurisdiction is string && data.jurisdiction.size() >= 1 && data.jurisdiction.size() <= 80
+        && isValidStage(data.stage)
+        && data.sensitivity in ['standard', 'time-sensitive', 'regulatory', 'payer-specific']
+        && data.version is string && data.version.size() >= 1 && data.version.size() <= 32
+        && data.includeInAiTutor is bool
+        && isValidId(data.authorUid)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120
+        && (!('assignedReviewer' in data) || (data.assignedReviewer is string && data.assignedReviewer.size() <= 120))
+        && (!('nextReviewDate' in data) || (data.nextReviewDate is string && data.nextReviewDate.size() <= 32))
+        && (!('sourceIds' in data) || (data.sourceIds is list && data.sourceIds.size() <= 25 && (data.sourceIds.size() == 0 || data.sourceIds[0] is string)))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCmsRevision(data) {
+      return data.keys().hasAll([
+          'revisionId', 'recordId', 'version', 'stage', 'title', 'summary',
+          'changeSummary', 'actorUid', 'actorName', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'revisionId', 'recordId', 'version', 'stage', 'title', 'summary',
+          'changeSummary', 'actorUid', 'actorName', 'createdAt'
+        ])
+        && isValidId(data.revisionId)
+        && isValidId(data.recordId)
+        && data.version is string && data.version.size() >= 1 && data.version.size() <= 32
+        && isValidStage(data.stage)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 240
+        && data.summary is string && data.summary.size() <= 2000
+        && data.changeSummary is string && data.changeSummary.size() >= 1 && data.changeSummary.size() <= 500
+        && isValidId(data.actorUid)
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 120
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSourceRegistryItem(data) {
+      return data.keys().hasAll([
+          'id', 'organization', 'title', 'officialUrl', 'category', 'jurisdiction',
+          'verificationStatus', 'reliability', 'urlCheckStatus', 'active',
+          'updatedByUid', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'organization', 'title', 'officialUrl', 'category', 'jurisdiction',
+          'verificationStatus', 'reliability', 'urlCheckStatus', 'reviewNotes',
+          'active', 'updatedByUid', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.organization is string && data.organization.size() >= 1 && data.organization.size() <= 200
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 240
+        && data.officialUrl is string && data.officialUrl.size() >= 8 && data.officialUrl.size() <= 1000 && data.officialUrl.matches('^https?://.*')
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 64
+        && data.jurisdiction is string && data.jurisdiction.size() >= 1 && data.jurisdiction.size() <= 80
+        && data.verificationStatus in ['pending-review', 'verified-by-human', 'needs-recheck', 'broken-or-inaccessible', 'deprecated']
+        && data.reliability is string && data.reliability.size() >= 1 && data.reliability.size() <= 40
+        && data.urlCheckStatus in ['not-checked', 'reachable', 'unreachable']
+        && (!('reviewNotes' in data) || (data.reviewNotes is string && data.reviewNotes.size() <= 1500))
+        && data.active is bool
+        && isValidId(data.updatedByUid)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll([
+          'logId', 'action', 'resourceType', 'resourceId', 'actorUid',
+          'actorRole', 'outcome', 'summary', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'logId', 'action', 'resourceType', 'resourceId', 'actorUid',
+          'actorRole', 'outcome', 'summary', 'createdAt'
+        ])
+        && isValidId(data.logId)
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 100
+        && data.resourceType is string && data.resourceType.size() >= 1 && data.resourceType.size() <= 64
+        && data.resourceId is string && data.resourceId.size() <= 128
+        && isValidId(data.actorUid)
+        && data.actorRole is string && data.actorRole.size() >= 1 && data.actorRole.size() <= 40
+        && data.outcome in ['success', 'denied', 'error']
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 600
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPlatformSetting(data) {
+      return data.keys().hasAll(['id', 'updatedByUid', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'tutorEnabled', 'verifiedOnlyDefault', 'rateLimitPerMinute', 'notes', 'updatedByUid', 'updatedAt'])
+        && isValidId(data.id)
+        && (!('tutorEnabled' in data) || data.tutorEnabled is bool)
+        && (!('verifiedOnlyDefault' in data) || data.verifiedOnlyDefault is bool)
+        && (!('rateLimitPerMinute' in data) || (data.rateLimitPerMinute is number && data.rateLimitPerMinute >= 1 && data.rateLimitPerMinute <= 300))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000))
+        && isValidId(data.updatedByUid)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLearnerSyncState(data, uid, docId) {
+      return data.keys().hasAll(['uid', 'docId', 'schemaVersion', 'payloadJson', 'clientUpdatedAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'docId', 'schemaVersion', 'payloadJson', 'clientUpdatedAt', 'updatedAt'])
+        && data.uid == uid
+        && data.docId == docId
+        && isValidId(data.uid)
+        && docId in ['progress', 'assessments', 'lab', 'career']
+        && data.schemaVersion is string && data.schemaVersion.size() >= 1 && data.schemaVersion.size() <= 20
+        && data.payloadJson is string && data.payloadJson.size() >= 2 && data.payloadJson.size() <= 250000
+        && data.clientUpdatedAt is string && data.clientUpdatedAt.size() >= 1 && data.clientUpdatedAt.size() <= 40
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicCertificate(data, certificateId) {
+      return data.keys().hasAll([
+          'certificateId', 'holderUid', 'holderDisplayName', 'assessmentId', 'title',
+          'issuedAt', 'scorePercentage', 'gradeLabel', 'status', 'disclaimer',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'certificateId', 'holderUid', 'holderDisplayName', 'assessmentId', 'title',
+          'issuedAt', 'scorePercentage', 'gradeLabel', 'status', 'revokedReason',
+          'disclaimer', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(certificateId)
+        && data.certificateId == certificateId
+        && isValidId(data.holderUid)
+        && data.holderDisplayName is string && data.holderDisplayName.size() >= 1 && data.holderDisplayName.size() <= 100
+        && isValidId(data.assessmentId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.issuedAt is string && data.issuedAt.size() >= 1 && data.issuedAt.size() <= 40
+        && data.scorePercentage is number && data.scorePercentage >= 70 && data.scorePercentage <= 100
+        && data.gradeLabel is string && data.gradeLabel.size() >= 1 && data.gradeLabel.size() <= 40
+        && data.status in ['active', 'revoked']
+        && (!('revokedReason' in data) || (data.revokedReason is string && data.revokedReason.size() <= 300))
+        && data.disclaimer is string && data.disclaimer.size() >= 1 && data.disclaimer.size() <= 320
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ── Staff Profiles (PII Isolated; No Self-Escalation) ──
+    match /staffProfiles/{uid} {
+      allow get: if isVerifiedUser() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(uid)
+        && isValidStaffProfile(incoming())
+        && incoming().uid == uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerifiedUser()
+        && isValidId(uid)
+        && isValidStaffProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'active', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isBootstrappedAdmin() && isValidId(uid);
+    }
+
+    // ── Trusted Admin Markers ──
+    match /admins/{uid} {
+      allow get: if isVerifiedUser() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(uid)
+        && isValidAdminMarker(incoming())
+        && incoming().uid == uid
+        && incoming().grantedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && isBootstrappedAdmin();
+      allow delete: if isBootstrappedAdmin() && isValidId(uid);
+    }
+
+    // ── Persistent CMS Governance Records ──
+    match /cmsRecords/{recordId} {
+      allow get: if isVerifiedUser() && isValidId(recordId) && isActiveStaff();
+      allow list: if isActiveStaff();
+      allow create: if isVerifiedUser()
+        && isValidId(recordId)
+        && isValidCmsRecord(incoming())
+        && incoming().id == recordId
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (incoming().stage != 'published' || isPublisherOrAdmin())
+        && isEditorOrAbove();
+      allow update: if isVerifiedUser()
+        && isValidId(recordId)
+        && isValidCmsRecord(incoming())
+        && incoming().id == existing().id
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isPublisherOrAdmin() ||
+          (
+            isEditorOrAbove()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'slug', 'title', 'summary', 'body', 'jurisdiction', 'sensitivity',
+              'version', 'includeInAiTutor', 'assignedReviewer', 'nextReviewDate',
+              'sourceIds', 'stage', 'updatedAt'
+            ])
+            && !(incoming().stage in ['published', 'approved'])
+          ) ||
+          (
+            isReviewerOrAbove()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'stage', 'assignedReviewer', 'nextReviewDate', 'updatedAt'
+            ])
+            && incoming().stage != 'published'
+          )
+        );
+      allow delete: if isBootstrappedAdmin() && isValidId(recordId);
+
+      // ── Immutable Revision History (Master Gate checks parent exists) ──
+      match /revisions/{revisionId} {
+        allow get: if isVerifiedUser() && isValidId(recordId) && isValidId(revisionId) && isActiveStaff();
+        allow list: if isVerifiedUser() && isValidId(recordId) && isActiveStaff();
+        allow create: if isVerifiedUser()
+          && isValidId(recordId)
+          && isValidId(revisionId)
+          && isValidCmsRevision(incoming())
+          && incoming().revisionId == revisionId
+          && incoming().recordId == recordId
+          && incoming().actorUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && isActiveStaff()
+          && exists(/databases/$(database)/documents/cmsRecords/$(recordId));
+        allow update, delete: if false;
+      }
+    }
+
+    // ── Source Registry ──
+    match /sourceRegistry/{sourceId} {
+      allow get: if isVerifiedUser() && isValidId(sourceId) && isActiveStaff();
+      allow list: if isActiveStaff();
+      allow create: if isVerifiedUser()
+        && isValidId(sourceId)
+        && isValidSourceRegistryItem(incoming())
+        && incoming().id == sourceId
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && (isEditorOrAbove() || isReviewerOrAbove());
+      allow update: if isVerifiedUser()
+        && isValidId(sourceId)
+        && isValidSourceRegistryItem(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'organization', 'title', 'officialUrl', 'category', 'jurisdiction',
+          'verificationStatus', 'reliability', 'urlCheckStatus', 'reviewNotes',
+          'active', 'updatedByUid', 'updatedAt'
+        ])
+        && (isAdmin() || isEditorOrAbove() || isReviewerOrAbove());
+      allow delete: if isBootstrappedAdmin() && isValidId(sourceId);
+    }
+
+    // ── Immutable Append-Only Audit Logs ──
+    match /auditLogs/{logId} {
+      allow get: if isVerifiedUser() && isValidId(logId) && isAuditorOrAdmin();
+      allow list: if isAuditorOrAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidAuditLog(incoming())
+        && incoming().logId == logId
+        && incoming().actorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && isActiveStaff()
+        && (
+          (isBootstrappedAdmin() && incoming().actorRole == 'super-admin') ||
+          (hasStaffProfile() && get(/databases/$(database)/documents/staffProfiles/$(request.auth.uid)).data.active == true && incoming().actorRole == staffRole()) ||
+          (isAdmin() && !hasStaffProfile() && incoming().actorRole in ['super-admin', 'content-admin'])
+        );
+      allow update, delete: if false;
+    }
+
+    // ── Platform & AI Tutor Governance Settings ──
+    match /platformSettings/{settingId} {
+      allow get: if isVerifiedUser() && isValidId(settingId) && isAuditorOrAdmin();
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(settingId)
+        && isValidPlatformSetting(incoming())
+        && incoming().id == settingId
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerifiedUser()
+        && isValidId(settingId)
+        && isValidPlatformSetting(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'tutorEnabled', 'verifiedOnlyDefault', 'rateLimitPerMinute', 'notes', 'updatedByUid', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isBootstrappedAdmin() && isValidId(settingId);
+    }
+
+    // ── Startup Connection Probe (read-only) ──
+    match /test/{docId} {
+      allow get: if isValidId(docId) && docId == 'connection';
+      allow list, write: if false;
+    }
+
+    // ── Owner-Isolated Optional Learner Cloud Sync (Strictly Private) ──
+    match /learners/{uid} {
+      allow read, write: if false;
+
+      match /syncState/{docId} {
+        allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid && docId in ['progress', 'assessments', 'lab', 'career'];
+        allow list: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
+        allow create: if isSignedIn()
+          && isValidId(uid)
+          && request.auth.uid == uid
+          && isValidLearnerSyncState(incoming(), uid, docId)
+          && incoming().updatedAt == request.time;
+        allow update: if isSignedIn()
+          && isValidId(uid)
+          && request.auth.uid == uid
+          && isValidLearnerSyncState(incoming(), uid, docId)
+          && incoming().uid == existing().uid
+          && incoming().docId == existing().docId
+          && incoming().updatedAt == request.time;
+        allow delete: if isSignedIn() && isValidId(uid) && request.auth.uid == uid && docId in ['progress', 'assessments', 'lab', 'career'];
+      }
+    }
+
+    // ── Minimal Public Educational Certificate Verification (get-by-ID only; no list) ──
+    match /publicCertificates/{certificateId} {
+      allow get: if isValidId(certificateId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidPublicCertificate(incoming(), certificateId)
+        && incoming().holderUid == request.auth.uid
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidPublicCertificate(incoming(), certificateId)
+        && incoming().certificateId == existing().certificateId
+        && incoming().holderUid == existing().holderUid
+        && incoming().assessmentId == existing().assessmentId
+        && incoming().scorePercentage == existing().scorePercentage
+        && incoming().issuedAt == existing().issuedAt
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'revokedReason', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isBootstrappedAdmin() && isValidId(certificateId);
+    }
+  }
+}

@@ -18,6 +18,8 @@ import {
   isDateUpcoming,
 } from '../utils/cmsWorkflow';
 import { runUnifiedCmsValidation, validateSingleCmsRecord } from '../utils/cmsValidation';
+import { auth, authorizedAdminFetch } from '../lib/firebase';
+import { cmsRepository } from '../repositories/cmsRepository';
 import {
   hasCmsPermission,
   STAFF_ROLE_LABELS,
@@ -356,6 +358,13 @@ export function CmsProvider({ children }: { children: ReactNode }) {
         records: [newRec, ...prev.records],
         updatedAt: new Date().toISOString(),
       }));
+      if (auth.currentUser) {
+        void cmsRepository
+          .saveCmsRecordWithRevision(newRec, 'Initial draft creation.', state.activeStaffRole)
+          .catch((err) => {
+            console.warn('[CMS] Deferred Firestore sync after createRecord:', err);
+          });
+      }
       return { ok: true, message: `Created draft "${cleanTitle}" (${id}).` };
     },
     [state]
@@ -417,6 +426,13 @@ export function CmsProvider({ children }: { children: ReactNode }) {
         records: prev.records.map((r) => (r.id === recordId ? updated : r)),
         updatedAt: new Date().toISOString(),
       }));
+      if (auth.currentUser) {
+        void cmsRepository
+          .saveCmsRecordWithRevision(updated, summaryText, state.activeStaffRole)
+          .catch((err) => {
+            console.warn('[CMS] Deferred Firestore sync after updateRecord:', err);
+          });
+      }
       return { ok: true, message: `Saved version ${nextVersion} of "${nextTitle}".` };
     },
     [state]
@@ -507,6 +523,13 @@ export function CmsProvider({ children }: { children: ReactNode }) {
         records: prev.records.map((r) => (r.id === recordId ? updated : r)),
         updatedAt: nowIso,
       }));
+      if (auth.currentUser) {
+        void cmsRepository
+          .saveCmsRecordWithRevision(updated, cleanComment, state.activeStaffRole)
+          .catch((err) => {
+            console.warn('[CMS] Deferred Firestore sync after transitionRecordStage:', err);
+          });
+      }
       return {
         ok: true,
         message: `"${target.title}" moved to ${toStage} (v${nextVersion}).`,
@@ -573,6 +596,17 @@ export function CmsProvider({ children }: { children: ReactNode }) {
         records: prev.records.map((r) => (r.id === recordId ? restored : r)),
         updatedAt: nowIso,
       }));
+      if (auth.currentUser) {
+        void cmsRepository
+          .saveCmsRecordWithRevision(
+            restored,
+            `Restored content from v${version} as draft v${newVer}.`,
+            state.activeStaffRole
+          )
+          .catch((err) => {
+            console.warn('[CMS] Deferred Firestore sync after restoreRecordVersion:', err);
+          });
+      }
       return {
         ok: true,
         message: `Restored v${version} as Draft v${newVer}. Re-submit for review before publishing.`,
@@ -615,6 +649,11 @@ export function CmsProvider({ children }: { children: ReactNode }) {
           updatedAt: new Date().toISOString(),
         };
       });
+      if (auth.currentUser) {
+        void cmsRepository.saveSourceRecord(full, state.activeStaffRole).catch((err) => {
+          console.warn('[CMS] Deferred Firestore sync after saveSource:', err);
+        });
+      }
       return { ok: true, message: `Saved source "${src.title}" in Source Registry.` };
     },
     [state.activeStaffRole]
@@ -632,12 +671,8 @@ export function CmsProvider({ children }: { children: ReactNode }) {
       if (!src) return { ok: false, message: 'Source not found.' };
 
       try {
-        const resp = await fetch('/api/cms/verify-url', {
+        const resp = await authorizedAdminFetch('/api/cms/verify-url', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Academy-Staff-Role': state.activeStaffRole,
-          },
           body: JSON.stringify({ url: src.officialUrl }),
         });
         const data = (await resp.json()) as {
@@ -753,12 +788,8 @@ export function CmsProvider({ children }: { children: ReactNode }) {
     }
     const overlay = buildTutorOverlay();
     try {
-      const resp = await fetch('/api/cms/tutor-sync', {
+      const resp = await authorizedAdminFetch('/api/cms/tutor-sync', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Academy-Staff-Role': state.activeStaffRole,
-        },
         body: JSON.stringify(overlay),
       });
       const data = (await resp.json()) as {

@@ -1123,6 +1123,7 @@ export const LESSONS_BATCH4_EDI_AND_SCRUBBING: UniversalLessonRecord[] = [
     whatComesNext: 'Continue to Payment Posting, EOB/ERA, and Reconciliation modules as they expand.',
     prerequisites: ['ule-054'],
     previousLessonId: 'ule-054',
+    nextLessonId: 'ule-056',
     explanations: {
       simple: {
         heading: 'Fixing the Leak Instead of Just Mopping the Floor',

@@ -390,6 +390,7 @@ export const LESSONS_BATCH1_INSURANCE: UniversalLessonRecord[] = [
     whatComesNext: 'Continue to Assessment 03 (Insurance and Benefits) or explore Patient Registration (Domain 6).',
     prerequisites: ['ule-010', 'ule-011'],
     previousLessonId: 'ule-011',
+    nextLessonId: 'ule-013',
     explanations: {
       simple: {
         heading: 'Member Discount Partners vs. Non-Partner Clinics',

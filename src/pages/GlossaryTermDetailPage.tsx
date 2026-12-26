@@ -10,23 +10,34 @@ import { LEARNING_PATHS } from '../data/courses';
 import { getGlossaryRecordById, getGlossaryRecordBySlug } from '../data/glossary';
 import { getEngineLessonById } from '../data/lessons';
 import { MASTER_DOMAINS } from '../data/taxonomy';
+import { useCmsStore } from '../hooks/useCmsStore';
 import { useProgress } from '../hooks/useProgress';
 import { ROUTES } from '../routes/routes';
 import { GLOSSARY_SOURCE_TYPE_LABELS, GLOSSARY_STATUS_LABELS } from '../types/glossary';
+import { isRecordPubliclyVisible } from '../utils/cmsWorkflow';
 
 export function GlossaryTermDetailPage() {
   const { termSlug } = useParams();
   const { progress, toggleBookmark } = useProgress();
+  const { state: cmsState } = useCmsStore();
   const [copied, setCopied] = useState(false);
 
   const record = termSlug ? getGlossaryRecordBySlug(termSlug) : undefined;
+  const isPublishedPublic = record
+    ? (record.contentStatus === 'published' || record.contentStatus === 'verified') &&
+      isRecordPubliclyVisible(record.id, cmsState.records)
+    : false;
 
-  if (!record) {
+  if (!record || !isPublishedPublic) {
     return (
       <PageContainer className="py-16">
         <EmptyState
-          title="Glossary term not found"
-          description="This terminology entry may not be authored yet or the URL may have changed."
+          title={record ? 'Glossary term not currently published' : 'Glossary term not found'}
+          description={
+            record
+              ? 'This glossary entry is currently under editorial review or archived and is not publicly displayed.'
+              : 'This terminology entry may not be authored yet or the URL may have changed.'
+          }
           action={
             <ButtonLink to={ROUTES.glossary} variant="primary" size="sm">
               Browse Glossary Directory

@@ -980,6 +980,7 @@ export const LESSONS_BATCH5_FOLLOWUP_AND_DENIALS: UniversalLessonRecord[] = [
     whatComesNext: 'Continue to Compliance, Quality Assurance, and RCM Analytics domains as they expand.',
     prerequisites: ['ule-070'],
     previousLessonId: 'ule-070',
+    nextLessonId: 'ule-072',
     explanations: {
       simple: {
         heading: 'Measuring What Happened So You Can Improve Honestly',
